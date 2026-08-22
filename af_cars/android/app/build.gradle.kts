@@ -6,8 +6,10 @@ plugins {
 
 android {
     namespace = "com.afcars.af_cars"
-    compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    // flutter_secure_storage requires API 37; keep it aligned with the plugin.
+    compileSdk = 37
+    // No NDK requirement: all plugins here are pure Java/Kotlin/Dart.
+    // (Removing the template ndkVersion line avoids a ~2.7 GB NDK download.)
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

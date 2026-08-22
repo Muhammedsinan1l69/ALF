@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Salesmen and admins are authenticated users of the app.
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Admin is identified by a custom claim set on the Firebase Auth user.
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.admin == true;
+    }
+
+    // Vehicle inventory: read for any signed-in staff, write for admins.
+    match /vehicles/{vehicleId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Leads: staff can read and create; status updates by admins.
+    match /leads/{leadId} {
+      allow read, create: if isSignedIn();
+      allow update, delete: if isAdmin();
+    }
+
+    // Test drives: staff logs them in/out; admins manage.
+    match /testDrives/{entryId} {
+      allow read, create: if isSignedIn();
+      allow update, delete: if isAdmin();
+    }
+
+    // Admin settings (PIN hash, sync metadata, acknowledged matches).
+    match /settings/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+  }
+}

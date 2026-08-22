@@ -11,15 +11,15 @@ class StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final (background, foreground) = switch (status) {
+    final (background, foreground, icon) = switch (status) {
       VehicleStatus.available =>
-        (colors.badgeGreenBg, colors.badgeGreenText),
+        (colors.badgeGreenBg, colors.badgeGreenText, Icons.check_circle),
       VehicleStatus.onTestDrive =>
-        (colors.badgeOrangeBg, colors.badgeOrangeText),
+        (colors.badgeOrangeBg, colors.badgeOrangeText, Icons.route),
       VehicleStatus.booked =>
-        (colors.badgeBlueBg, colors.badgeBlueText),
+        (colors.badgeBlueBg, colors.badgeBlueText, Icons.event_available),
       VehicleStatus.sold =>
-        (colors.border, colors.textSecondary),
+        (colors.badgeRedBg, colors.badgeRedText, Icons.sell),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -27,13 +27,20 @@ class StatusBadge extends StatelessWidget {
         color: background,
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(
-        status.label,
-        style: TextStyle(
-          color: foreground,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: foreground),
+          const SizedBox(width: 4),
+          Text(
+            status.label,
+            style: TextStyle(
+              color: foreground,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
       ),
     );
   }

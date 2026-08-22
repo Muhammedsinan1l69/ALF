@@ -7,6 +7,7 @@ import '../../data/models/lead.dart';
 import '../../services/whatsapp_service.dart';
 import '../../state/app_state.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/whatsapp_icon.dart';
 
 class LeadDetailsScreen extends StatelessWidget {
   const LeadDetailsScreen({super.key, required this.leadId});
@@ -59,7 +60,7 @@ class LeadDetailsScreen extends StatelessWidget {
           IconButton(
             tooltip: 'Share on WhatsApp',
             onPressed: () => WhatsAppService.shareLead(lead),
-            icon: const Icon(Icons.chat, color: Color(0xFF25D366)),
+            icon: const WhatsAppIcon(size: 20),
           ),
           PopupMenuButton<String>(
             onSelected: (value) {

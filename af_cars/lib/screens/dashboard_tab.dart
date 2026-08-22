@@ -8,6 +8,7 @@ import '../data/models/test_drive.dart';
 import '../services/whatsapp_service.dart';
 import '../state/app_state.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/whatsapp_icon.dart';
 import 'alerts_screen.dart';
 import 'leads/lead_details_screen.dart';
 
@@ -170,12 +171,26 @@ class _Header extends StatelessWidget {
         const SizedBox(width: 10),
         CircleAvatar(
           radius: 18,
-          backgroundColor: AppColors.of(context).primary,
-          child: Text(
-            'S',
-            style: TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
+          backgroundColor: Colors.transparent,
+          child: Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  AppColors.of(context).primary,
+                  AppColors.of(context).navy,
+                ],
+              ),
+            ),
+            alignment: Alignment.center,
+            child: const Text(
+              'S',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
         ),
@@ -393,7 +408,14 @@ class _MetricCard extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      color.withValues(alpha: 0.16),
+                      color.withValues(alpha: 0.05),
+                    ],
+                  ),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(icon, color: color, size: 20),
@@ -590,7 +612,7 @@ class _RecentLeadsCard extends StatelessWidget {
                   trailing: IconButton(
                     tooltip: 'Share on WhatsApp',
                     onPressed: () => onWhatsApp(lead),
-                    icon: const Icon(Icons.chat, color: Color(0xFF25D366)),
+                    icon: const WhatsAppIcon(size: 20),
                   ),
                   onTap: () => onLeadTap(lead),
                 );

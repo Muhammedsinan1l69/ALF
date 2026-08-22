@@ -10,6 +10,7 @@ import '../../services/whatsapp_service.dart';
 import '../../state/app_state.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/status_badge.dart';
+import '../../widgets/whatsapp_icon.dart';
 import '../test_drives/test_drive_log_in_screen.dart';
 import '../test_drives/test_drive_log_out_screen.dart';
 import 'add_vehicle_screen.dart';
@@ -51,42 +52,31 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
       appBar: AppBar(
         title: const Text('Vehicle Details'),
         actions: [
-          PopupMenuButton<String>(
-            tooltip: 'More options',
-            onSelected: (value) {
-              switch (value) {
-                case 'whatsapp':
-                  _shareWhatsApp(context, state, vehicle);
-                case 'edit':
-                  if (state.adminUnlocked) {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => AddVehicleScreen(initialVehicle: vehicle),
-                      ),
-                    );
-                  }
-                case 'delete':
-                  if (state.adminUnlocked) _confirmDelete(context, state, vehicle);
-              }
-            },
-            itemBuilder: (_) => [
-              const PopupMenuItem(
-                value: 'whatsapp',
-                child: ListTile(
-                  leading: Icon(Icons.chat, color: Color(0xFF25D366)),
-                  title: Text('Share on WhatsApp'),
-                  contentPadding: EdgeInsets.zero,
+          IconButton(
+            tooltip: 'Share on WhatsApp',
+            onPressed: () => _shareWhatsApp(context, state, vehicle),
+            icon: const WhatsAppIcon(size: 20),
+          ),
+          if (state.adminUnlocked)
+            IconButton(
+              tooltip: 'Edit vehicle',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => AddVehicleScreen(initialVehicle: vehicle),
                 ),
               ),
-              if (state.adminUnlocked) ...[
-                const PopupMenuItem(
-                  value: 'edit',
-                  child: ListTile(
-                    leading: Icon(Icons.edit_outlined),
-                    title: Text('Edit vehicle'),
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                ),
+              icon: const Icon(Icons.edit_outlined),
+            ),
+          if (state.adminUnlocked)
+            PopupMenuButton<String>(
+              tooltip: 'More options',
+              onSelected: (value) {
+                switch (value) {
+                  case 'delete':
+                    _confirmDelete(context, state, vehicle);
+                }
+              },
+              itemBuilder: (_) => [
                 const PopupMenuItem(
                   value: 'delete',
                   child: ListTile(
@@ -97,13 +87,15 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                   ),
                 ),
               ],
-            ],
-          ),
+            ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1000),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
           _gallery(vehicle),
           const SizedBox(height: 16),
           Card(
@@ -205,7 +197,8 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Booked and Sold vehicles are kept out of test drives.',
+                      'Booked cars stay in the inventory section. '
+                      'Marking a car Sold moves it to the Sold section.',
                       style: theme.textTheme.bodySmall
                           ?.copyWith(color: AppColors.of(context).textSecondary),
                     ),
@@ -234,8 +227,53 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                             label: Text(s.label),
                             selected: vehicle.status == s,
                             onSelected: (_) =>
-                                state.setVehicleStatus(vehicle.id, s),
+                                _changeStatus(context, state, vehicle, s),
                           ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: vehicle.status == VehicleStatus.available
+                                ? null
+                                : () => _changeStatus(context, state, vehicle,
+                                    VehicleStatus.available),
+                            icon: const Icon(Icons.check_circle_outline, size: 18),
+                            label: const Text('Available'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: FilledButton.tonalIcon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.of(context).badgeBlueBg,
+                              foregroundColor: AppColors.of(context).badgeBlueText,
+                            ),
+                            onPressed: vehicle.status == VehicleStatus.booked
+                                ? null
+                                : () => _changeStatus(context, state, vehicle,
+                                    VehicleStatus.booked),
+                            icon: const Icon(Icons.event_available_outlined, size: 18),
+                            label: const Text('Booked'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: FilledButton.tonalIcon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.of(context).badgeRedBg,
+                              foregroundColor: AppColors.of(context).badgeRedText,
+                            ),
+                            onPressed: vehicle.status == VehicleStatus.sold
+                                ? null
+                                : () => _changeStatus(context, state, vehicle,
+                                    VehicleStatus.sold),
+                            icon: const Icon(Icons.sell_outlined, size: 18),
+                            label: const Text('Sold'),
+                          ),
+                        ),
                       ],
                     ),
                   ],
@@ -243,8 +281,10 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
               ),
             ),
           ],
-          const SizedBox(height: 100),
-        ],
+              const SizedBox(height: 100),
+            ],
+          ),
+        ),
       ),
       bottomNavigationBar: _BottomBar(
         vehicle: vehicle,
@@ -272,80 +312,97 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
 
   Widget _gallery(Vehicle vehicle) {
     final photos = vehicle.photos;
-    if (photos.isEmpty) {
-      return AspectRatio(
-        aspectRatio: 16 / 9,
-        child: Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFFEFF1F5),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: const Center(
-            child: Icon(Icons.directions_car, size: 64, color: Color(0xFF9AA3B2)),
-          ),
-        ),
-      );
-    }
-    final current = photos[_photoIndex.clamp(0, photos.length - 1)];
-    return Column(
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: AspectRatio(
-            aspectRatio: 16 / 9,
-            child: Image.file(
-              File(current),
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Container(
-                color: const Color(0xFFEFF1F5),
-                child: const Icon(Icons.broken_image_outlined, size: 48),
+    final current = photos.isEmpty
+        ? null
+        : photos[_photoIndex.clamp(0, photos.length - 1)];
+    final colors = AppColors.of(context);
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: Column(
+          children: [
+            Container(
+              height: 260,
+              width: double.infinity,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: colors.background,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: colors.border),
               ),
+              child: current == null
+                  ? const Center(
+                      child: Icon(
+                        Icons.directions_car,
+                        size: 64,
+                        color: Color(0xFF9AA3B2),
+                      ),
+                    )
+                  : Image.file(
+                      File(current),
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) => const Center(
+                        child: Icon(Icons.broken_image_outlined, size: 48),
+                      ),
+                    ),
             ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 64,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              for (var i = 0; i < photos.length; i++)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: _thumb(photos[i], selected: i == _photoIndex,
-                      onTap: () => setState(() => _photoIndex = i)),
-                ),
-              if (photos.length > 4)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(10),
-                    onTap: () => setState(() => _photoIndex = 4),
-                    child: Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        color: AppColors.of(context).primaryLight,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppColors.of(context).primary),
-                      ),
-                      child: Center(
-                        child: Text(
-                          '+${photos.length - 4}',
-                          style: TextStyle(
-                            color: AppColors.of(context).primaryHover,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 15,
+            if (photos.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 64,
+                child: Center(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (var i = 0; i < photos.length; i++)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: _thumb(
+                              photos[i],
+                              selected: i == _photoIndex,
+                              onTap: () => setState(() => _photoIndex = i),
+                            ),
                           ),
-                        ),
-                      ),
+                        if (photos.length > 4)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(10),
+                              onTap: () => setState(() => _photoIndex = 4),
+                              child: Container(
+                                width: 64,
+                                height: 64,
+                                decoration: BoxDecoration(
+                                  color: AppColors.of(context).primaryLight,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: AppColors.of(context).primary,
+                                  ),
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    '+${photos.length - 4}',
+                                    style: TextStyle(
+                                      color: AppColors.of(context).primaryHover,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
+              ),
             ],
-          ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
@@ -474,7 +531,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                       Navigator.of(sheetContext).pop();
                       _shareWhatsApp(context, state, vehicle);
                     },
-                    icon: const Icon(Icons.chat, color: Colors.white),
+                    icon: const WhatsAppIcon(size: 18),
                     label: const Text('Share on WhatsApp'),
                   ),
                 ),
@@ -554,6 +611,53 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _changeStatus(
+    BuildContext context,
+    AppState state,
+    Vehicle vehicle,
+    VehicleStatus status,
+  ) async {
+    if (status == VehicleStatus.sold) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          icon: const Icon(Icons.sell_outlined,
+              color: Color(0xFFB42318), size: 30),
+          title: const Text('Mark as Sold?'),
+          content: Text(
+            '${vehicle.title} will move to the Sold section of your inventory.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFB42318),
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Mark Sold'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+    }
+    state.setVehicleStatus(vehicle.id, status);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            status == VehicleStatus.sold
+                ? '${vehicle.title} moved to Sold section.'
+                : '${vehicle.title} marked as ${status.label}.',
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _confirmDelete(

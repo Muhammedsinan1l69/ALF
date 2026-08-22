@@ -3,7 +3,13 @@
 *.log
 *.pyc
 *.swp
+*.tmp
+~$*
 .DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
 .atom/
 .build/
 .buildlog/
@@ -18,19 +24,28 @@ migrate_working_dir/
 *.iws
 .idea/
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
+# VS Code user/machine settings (launch.json can be force-added if needed).
+.vscode/
 
 # Flutter/Dart/Pub related
 **/doc/api/
 **/ios/Flutter/.last_build_id
+**/ios/Flutter/ephemeral/
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/flutter_export_environment.sh
+**/ios/Pods/
+**/ios/.symlinks/
+**/macos/Flutter/ephemeral/
+**/windows/flutter/ephemeral/
+**/windows/flutter/ephemeral_cpp/
+**/windows/flutter/generated_plugin_registrant.*
+**/windows/flutter/generated_plugins.cmake
 .dart_tool/
 .flutter-plugins-dependencies
 .pub-cache/
 .pub/
 .fvm/
+.fleet/
 /build/
 /coverage/
 
@@ -38,6 +53,23 @@ migrate_working_dir/
 .env
 .env.*
 !.env.example
+key.properties
+*.keystore
+*.jks
+google-services.json
+
+# Backend / Firebase generated files
+**/node_modules/
+.firebase/
+firebase-debug*.log
+*.code-workspace
+
+# Release artifacts
+*.apk
+*.aab
+*.ipa
+*.app
+*.dSYM.zip
 
 # Symbolication related
 app.*.symbols

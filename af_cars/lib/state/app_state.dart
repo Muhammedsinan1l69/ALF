@@ -45,8 +45,13 @@ class AppState extends ChangeNotifier {
   List<Lead> _leads = [];
   List<TestDrive> _testDrives = [];
   bool _adminUnlocked = false;
+  MatchAlert? _pendingMatchPopup;
 
   bool get adminUnlocked => _adminUnlocked;
+
+  /// A vehicle that just matched an open lead. The UI shows it as a
+  /// persistent popup that only closes when the salesman minimises it.
+  MatchAlert? get pendingMatchPopup => _pendingMatchPopup;
 
   List<Vehicle> get vehicles => List.unmodifiable(_vehicles);
 
@@ -127,6 +132,29 @@ class AppState extends ChangeNotifier {
     _vehicles.add(vehicle);
     _schedule(_vehiclesRepo.save(vehicle));
     syncService.pushPending();
+    _queueMatchPopup(vehicle);
+    notifyListeners();
+  }
+
+  /// Finds open leads matching the newly added vehicle and raises a
+  /// persistent popup so the salesman contacts the customer immediately.
+  void _queueMatchPopup(Vehicle vehicle) {
+    if (_pendingMatchPopup != null) return;
+    for (final lead in _leads.where((l) =>
+        l.status == LeadStatus.newLead || l.status == LeadStatus.contacted)) {
+      final matches = SmartMatchService.findMatches(lead, [vehicle]);
+      if (matches.isNotEmpty) {
+        _pendingMatchPopup = MatchAlert(lead: lead, vehicle: vehicle);
+        return;
+      }
+    }
+  }
+
+  /// Called when the salesman minimises/closes the match popup. The alert
+  /// remains in the Alerts screen until acknowledged there.
+  void dismissMatchPopup() {
+    if (_pendingMatchPopup == null) return;
+    _pendingMatchPopup = null;
     notifyListeners();
   }
 

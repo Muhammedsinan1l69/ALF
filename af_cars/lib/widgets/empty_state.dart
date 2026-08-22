@@ -6,11 +6,13 @@ class EmptyState extends StatelessWidget {
     required this.icon,
     required this.title,
     this.subtitle,
+    this.action,
   });
 
   final IconData icon;
   final String title;
   final String? subtitle;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +39,10 @@ class EmptyState extends StatelessWidget {
                 style: theme.textTheme.bodySmall
                     ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
               ),
+            ],
+            if (action != null) ...[
+              const SizedBox(height: 14),
+              action!,
             ],
           ],
         ),

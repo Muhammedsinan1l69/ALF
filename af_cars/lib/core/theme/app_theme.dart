@@ -1,5 +1,15 @@
 import 'package:flutter/material.dart';
 
+/// Legacy static palette used by the demo screens. Kept in sync with the
+/// light theme so old references keep compiling.
+class AppTheme {
+  static const Color primaryGold = Color(0xFFB88E3E);
+  static const Color primaryGoldDark = Color(0xFFA27B31);
+  static const Color badgeAvailableText = Color(0xFF1F9254);
+  static const Color badgeBookedText = Color(0xFF1D4ED8);
+  static const Color badgeOnTestDriveText = Color(0xFFD97706);
+}
+
 /// Theme-aware color palette. Widgets read it through [AppColors.of] so the
 /// same code renders correctly in both light and night mode.
 @immutable
@@ -19,6 +29,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.badgeOrangeText,
     required this.badgeBlueBg,
     required this.badgeBlueText,
+    required this.badgeRedBg,
+    required this.badgeRedText,
     required this.navy,
   });
 
@@ -37,6 +49,8 @@ class AppColors extends ThemeExtension<AppColors> {
     badgeOrangeText: Color(0xFFD97706),
     badgeBlueBg: Color(0xFFE8F0FE),
     badgeBlueText: Color(0xFF1D4ED8),
+    badgeRedBg: Color(0xFFFBE9E9),
+    badgeRedText: Color(0xFFB42318),
     navy: Color(0xFF0D1F3C),
   );
 
@@ -55,6 +69,8 @@ class AppColors extends ThemeExtension<AppColors> {
     badgeOrangeText: Color(0xFFF0A24B),
     badgeBlueBg: Color(0xFF122A4A),
     badgeBlueText: Color(0xFF7FB0FF),
+    badgeRedBg: Color(0xFF3A1512),
+    badgeRedText: Color(0xFFF87171),
     navy: Color(0xFF0D1F3C),
   );
 
@@ -72,6 +88,8 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color badgeOrangeText;
   final Color badgeBlueBg;
   final Color badgeBlueText;
+  final Color badgeRedBg;
+  final Color badgeRedText;
   final Color navy;
 
   static AppColors of(BuildContext context) =>
@@ -93,6 +111,8 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? badgeOrangeText,
     Color? badgeBlueBg,
     Color? badgeBlueText,
+    Color? badgeRedBg,
+    Color? badgeRedText,
     Color? navy,
   }) {
     return AppColors(
@@ -110,6 +130,8 @@ class AppColors extends ThemeExtension<AppColors> {
       badgeOrangeText: badgeOrangeText ?? this.badgeOrangeText,
       badgeBlueBg: badgeBlueBg ?? this.badgeBlueBg,
       badgeBlueText: badgeBlueText ?? this.badgeBlueText,
+      badgeRedBg: badgeRedBg ?? this.badgeRedBg,
+      badgeRedText: badgeRedText ?? this.badgeRedText,
       navy: navy ?? this.navy,
     );
   }
@@ -132,6 +154,8 @@ class AppColors extends ThemeExtension<AppColors> {
       badgeOrangeText: Color.lerp(badgeOrangeText, other.badgeOrangeText, t)!,
       badgeBlueBg: Color.lerp(badgeBlueBg, other.badgeBlueBg, t)!,
       badgeBlueText: Color.lerp(badgeBlueText, other.badgeBlueText, t)!,
+      badgeRedBg: Color.lerp(badgeRedBg, other.badgeRedBg, t)!,
+      badgeRedText: Color.lerp(badgeRedText, other.badgeRedText, t)!,
       navy: Color.lerp(navy, other.navy, t)!,
     );
   }
@@ -179,7 +203,11 @@ ThemeData _buildTheme(AppColors colors, Brightness brightness) {
       elevation: 0,
       color: colors.card,
       shadowColor: const Color(0x14000000),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: colors.border),
+      ),
       clipBehavior: Clip.antiAlias,
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -187,7 +215,7 @@ ThemeData _buildTheme(AppColors colors, Brightness brightness) {
         backgroundColor: colors.primary,
         foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -195,7 +223,7 @@ ThemeData _buildTheme(AppColors colors, Brightness brightness) {
         foregroundColor: colors.primaryHover,
         side: BorderSide(color: colors.primary),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -215,6 +243,26 @@ ThemeData _buildTheme(AppColors colors, Brightness brightness) {
         borderRadius: BorderRadius.circular(10),
         borderSide: BorderSide(color: colors.primary, width: 1.5),
       ),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: colors.card,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: colors.border),
+      ),
+      elevation: 3,
+    ),
+    listTileTheme: ListTileThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: brightness == Brightness.light
+          ? const Color(0xFF23262B)
+          : const Color(0xFF2E3540),
+      contentTextStyle: const TextStyle(color: Colors.white),
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: colors.card,

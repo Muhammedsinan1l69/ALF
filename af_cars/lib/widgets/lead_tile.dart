@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
 import '../data/models/lead.dart';
+import 'whatsapp_icon.dart';
 
 class LeadTile extends StatelessWidget {
   const LeadTile({
@@ -88,7 +89,7 @@ class LeadTile extends StatelessWidget {
                 IconButton(
                   tooltip: 'Share on WhatsApp',
                   onPressed: onWhatsApp,
-                  icon: const Icon(Icons.chat, color: Color(0xFF25D366)),
+                  icon: const WhatsAppIcon(size: 20),
                 ),
                 PopupMenuButton<String>(
                   tooltip: 'Update status',
