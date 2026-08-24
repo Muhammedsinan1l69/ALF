@@ -298,6 +298,7 @@ class _ForgotPinScreenState extends State<ForgotPinScreen> {
     });
     final state = context.read<AppState>();
     await state.settings.setAdminPhone(_phoneController.text.trim());
+    await state.syncService.pushPending();
     await Future<void>.delayed(const Duration(milliseconds: 600));
     final random = Random.secure();
     final otp = List.generate(6, (_) => random.nextInt(10)).join();

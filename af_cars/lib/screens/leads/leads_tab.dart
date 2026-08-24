@@ -114,9 +114,8 @@ class _LeadsTabState extends State<LeadsTab> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'leads_fab',
-        onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const LeadFormScreen()),
-        ),
+        onPressed: () => Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const LeadFormScreen())),
         icon: const Icon(Icons.add),
         label: const Text('New Lead'),
       ),
@@ -128,75 +127,83 @@ class _LeadsTabState extends State<LeadsTab> {
       context: context,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Filter Leads',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
-              ),
-              const SizedBox(height: 16),
-              Text('Status',
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Filter Leads',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Status',
                   style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.of(context).textSecondary,
-                      fontSize: 13)),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                children: [
-                  ChoiceChip(
-                    label: const Text('All'),
-                    selected: _statusFilter == null,
-                    onSelected: (_) {
-                      setState(() => _statusFilter = null);
-                      Navigator.of(sheetContext).pop();
-                    },
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.of(context).textSecondary,
+                    fontSize: 13,
                   ),
-                  for (final s in LeadStatus.values)
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
                     ChoiceChip(
-                      label: Text(s.label),
-                      selected: _statusFilter == s,
+                      label: const Text('All'),
+                      selected: _statusFilter == null,
                       onSelected: (_) {
-                        setState(() => _statusFilter = s);
+                        setState(() => _statusFilter = null);
                         Navigator.of(sheetContext).pop();
                       },
                     ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Text('Referral Source',
+                    for (final s in LeadStatus.values)
+                      ChoiceChip(
+                        label: Text(s.label),
+                        selected: _statusFilter == s,
+                        onSelected: (_) {
+                          setState(() => _statusFilter = s);
+                          Navigator.of(sheetContext).pop();
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Referral Source',
                   style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.of(context).textSecondary,
-                      fontSize: 13)),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                children: [
-                  ChoiceChip(
-                    label: const Text('All'),
-                    selected: _referralFilter == null,
-                    onSelected: (_) {
-                      setState(() => _referralFilter = null);
-                      Navigator.of(sheetContext).pop();
-                    },
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.of(context).textSecondary,
+                    fontSize: 13,
                   ),
-                  for (final r in ReferralSource.values)
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
                     ChoiceChip(
-                      label: Text(r.label),
-                      selected: _referralFilter == r,
+                      label: const Text('All'),
+                      selected: _referralFilter == null,
                       onSelected: (_) {
-                        setState(() => _referralFilter = r);
+                        setState(() => _referralFilter = null);
                         Navigator.of(sheetContext).pop();
                       },
                     ),
-                ],
-              ),
-            ],
+                    for (final r in ReferralSource.values)
+                      ChoiceChip(
+                        label: Text(r.label),
+                        selected: _referralFilter == r,
+                        onSelected: (_) {
+                          setState(() => _referralFilter = r);
+                          Navigator.of(sheetContext).pop();
+                        },
+                      ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -204,7 +211,10 @@ class _LeadsTabState extends State<LeadsTab> {
   }
 
   Future<void> _confirmDelete(
-      BuildContext context, AppState state, Lead lead) async {
+    BuildContext context,
+    AppState state,
+    Lead lead,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(

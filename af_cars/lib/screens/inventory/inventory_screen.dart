@@ -616,7 +616,7 @@ class _SalesmanHeader extends StatelessWidget {
                       ?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 Text(
-                  'Salesman • AF Cars Kakkanad',
+                  'Salesman • ALF Cars Kakkanad',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: colors.textSecondary,
                       ),

@@ -40,6 +40,8 @@ class Lead {
     required this.phone,
     required this.vehicleOfInterest,
     this.location = '',
+    this.budgetMin,
+    this.budgetMax,
     this.referralSource = ReferralSource.walkIn,
     this.status = LeadStatus.newLead,
     this.notes = '',
@@ -55,6 +57,9 @@ class Lead {
   String phone;
   String location;
   String vehicleOfInterest;
+  /// Optional budget range in whole rupees (e.g. 10,00,000 to 15,00,000).
+  double? budgetMin;
+  double? budgetMax;
   ReferralSource referralSource;
   LeadStatus status;
   String notes;
@@ -68,6 +73,8 @@ class Lead {
         'phone': phone,
         'location': location,
         'vehicleOfInterest': vehicleOfInterest,
+        'budgetMin': budgetMin,
+        'budgetMax': budgetMax,
         'referralSource': referralSource.name,
         'status': status.name,
         'notes': notes,
@@ -82,6 +89,8 @@ class Lead {
         phone: map['phone'] as String? ?? '',
         location: map['location'] as String? ?? '',
         vehicleOfInterest: map['vehicleOfInterest'] as String? ?? '',
+        budgetMin: (map['budgetMin'] as num?)?.toDouble(),
+        budgetMax: (map['budgetMax'] as num?)?.toDouble(),
         referralSource: referralSourceFromName(map['referralSource'] as String?),
         status: leadStatusFromName(map['status'] as String?),
         notes: map['notes'] as String? ?? '',
@@ -92,4 +101,8 @@ class Lead {
 
   static DateTime _dateFromMillis(int? millis) =>
       millis == null ? DateTime.now() : DateTime.fromMillisecondsSinceEpoch(millis);
+
+  bool get hasBudget =>
+      (budgetMin != null && budgetMin! > 0) ||
+      (budgetMax != null && budgetMax! > 0);
 }

@@ -18,12 +18,12 @@ enum _PriceRange { under5, fiveTo10, tenTo15, fifteenTo25, above25 }
 
 extension on _PriceRange {
   String get label => switch (this) {
-        _PriceRange.under5 => 'Under ₹5L',
-        _PriceRange.fiveTo10 => '₹5–10L',
-        _PriceRange.tenTo15 => '₹10–15L',
-        _PriceRange.fifteenTo25 => '₹15–25L',
-        _PriceRange.above25 => '₹25L+',
-      };
+    _PriceRange.under5 => 'Under ₹5L',
+    _PriceRange.fiveTo10 => '₹5–10L',
+    _PriceRange.tenTo15 => '₹10–15L',
+    _PriceRange.fifteenTo25 => '₹15–25L',
+    _PriceRange.above25 => '₹25L+',
+  };
 
   bool contains(double price) {
     final lakh = price / 100000;
@@ -41,13 +41,13 @@ enum _SortOption { newest, priceLow, priceHigh, yearNew, yearOld, kmLow }
 
 extension on _SortOption {
   String get label => switch (this) {
-        _SortOption.newest => 'Latest Added',
-        _SortOption.priceLow => 'Price: Low to High',
-        _SortOption.priceHigh => 'Price: High to Low',
-        _SortOption.yearNew => 'Year: Newest',
-        _SortOption.yearOld => 'Year: Oldest',
-        _SortOption.kmLow => 'Km: Lowest',
-      };
+    _SortOption.newest => 'Latest Added',
+    _SortOption.priceLow => 'Price: Low to High',
+    _SortOption.priceHigh => 'Price: High to Low',
+    _SortOption.yearNew => 'Year: Newest',
+    _SortOption.yearOld => 'Year: Oldest',
+    _SortOption.kmLow => 'Km: Lowest',
+  };
 }
 
 enum _InventorySection { inventory, sold }
@@ -94,9 +94,7 @@ class _InventoryTabState extends State<InventoryTab> {
   void _selectSection(_InventorySection section) {
     setState(() {
       _section = section;
-      _status = section == _InventorySection.sold
-          ? VehicleStatus.sold
-          : null;
+      _status = section == _InventorySection.sold ? VehicleStatus.sold : null;
     });
   }
 
@@ -108,14 +106,14 @@ class _InventoryTabState extends State<InventoryTab> {
         .where((v) => v.status == VehicleStatus.sold)
         .toList();
     final inventoryCount = state.totalVehicles - sold.length;
-    final brands =
-        state.vehicles.map((v) => v.brand).toSet().toList()..sort();
-    final models = state.vehicles
-        .where((v) => _brand == null || v.brand == _brand)
-        .map((v) => v.model)
-        .toSet()
-        .toList()
-      ..sort();
+    final brands = state.vehicles.map((v) => v.brand).toSet().toList()..sort();
+    final models =
+        state.vehicles
+            .where((v) => _brand == null || v.brand == _brand)
+            .map((v) => v.model)
+            .toSet()
+            .toList()
+          ..sort();
     final years = state.vehicles.map((v) => v.year).toSet().toList()
       ..sort((a, b) => b.compareTo(a));
 
@@ -123,13 +121,9 @@ class _InventoryTabState extends State<InventoryTab> {
       body: Column(
         children: [
           _InventoryHeader(
-            adminUnlocked: state.adminUnlocked,
-            onAdd: state.adminUnlocked
-                ? () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                          builder: (_) => const AddVehicleScreen()),
-                    )
-                : null,
+            onAdd: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const AddVehicleScreen()),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
@@ -157,75 +151,116 @@ class _InventoryTabState extends State<InventoryTab> {
             soldCount: sold.length,
             onChanged: _selectSection,
           ),
-          _KpiStrip(
-            state: state,
-            activeStatus: _status,
-            onSelect: _selectStatus,
-          ),
-          SizedBox(
-            height: 58,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              children: [
-                _pill('Brand', _brand, [
-                  for (final b in brands) (b, b),
-                ], onChanged: (v) => setState(() {
-                  _brand = v;
-                  _model = null;
-                })),
-                _pill('Model', _model, [
-                  for (final m in models) (m, m),
-                ], onChanged: (v) => setState(() => _model = v)),
-                _pill('Year', _year, [
-                  for (final y in years) (y, '$y'),
-                ], onChanged: (v) => setState(() => _year = v)),
-                _pill('Fuel', _fuel, [
-                  for (final f in FuelType.values) (f, f.label),
-                ], onChanged: (v) => setState(() => _fuel = v)),
-                _pill('Price', _price, [
-                  for (final p in _PriceRange.values) (p, p.label),
-                ], onChanged: (v) => setState(() => _price = v)),
-                _morePill(),
-              ],
-            ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth >= 640) {
+                return Column(
+                  children: [
+                    _KpiStrip(
+                      state: state,
+                      activeStatus: _status,
+                      onSelect: _selectStatus,
+                    ),
+                    SizedBox(
+                      height: 58,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 6,
+                        ),
+                        children: _filterPills(brands, models, years),
+                      ),
+                    ),
+                  ],
+                );
+              }
+              // On phones the status chips and filters share one aligned
+              // horizontal row so nothing looks misaligned or gets clipped.
+              return SizedBox(
+                height: 64,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 4,
+                  ),
+                  children: [
+                    ..._mobileStatusChips(state),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 4),
+                      child: VerticalDivider(
+                        width: 1,
+                        thickness: 1,
+                        indent: 8,
+                        endIndent: 8,
+                      ),
+                    ),
+                    ..._filterPills(brands, models, years),
+                  ],
+                ),
+              );
+            },
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    _section == _InventorySection.sold
-                        ? 'Sold Vehicles'
-                        : 'Inventory',
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                ),
-                if (vehicles.isNotEmpty)
-                  Text(
-                    '${vehicles.length} vehicle${vehicles.length == 1 ? '' : 's'}',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      color: AppColors.of(context).textSecondary,
-                      fontWeight: FontWeight.w600,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final title = Text(
+                  _section == _InventorySection.sold
+                      ? 'Sold Vehicles'
+                      : 'Inventory',
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                );
+                final count = vehicles.isEmpty
+                    ? null
+                    : Text(
+                        '${vehicles.length} '
+                        'vehicle${vehicles.length == 1 ? '' : 's'}',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: AppColors.of(context).textSecondary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      );
+                final controls = Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _SortMenu(
+                      sort: _sort,
+                      onChanged: (value) => setState(() => _sort = value),
                     ),
-                  ),
-                const SizedBox(width: 10),
-                _SortMenu(
-                  sort: _sort,
-                  onChanged: (value) => setState(() => _sort = value),
-                ),
-                const SizedBox(width: 8),
-                _ViewSwitch(
-                  gridView: _gridView,
-                  onChanged: (value) => setState(() => _gridView = value),
-                ),
-              ],
+                    const SizedBox(width: 8),
+                    _ViewSwitch(
+                      gridView: _gridView,
+                      onChanged: (value) => setState(() => _gridView = value),
+                    ),
+                  ],
+                );
+                if (constraints.maxWidth < 640) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(child: title),
+                          ?count,
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(children: [const Spacer(), controls]),
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: title),
+                    if (count != null) ...[count, const SizedBox(width: 10)],
+                    controls,
+                  ],
+                );
+              },
             ),
           ),
           Expanded(
@@ -247,8 +282,7 @@ class _InventoryTabState extends State<InventoryTab> {
                     gridView: _gridView,
                     adminUnlocked: state.adminUnlocked,
                     soldSection: _section == _InventorySection.sold,
-                    onTapVehicle: (vehicle) =>
-                        Navigator.of(context).push(
+                    onTapVehicle: (vehicle) => Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) =>
                             VehicleDetailScreen(vehicleId: vehicle.id),
@@ -317,8 +351,10 @@ class _InventoryTabState extends State<InventoryTab> {
           fillColor: active
               ? AppColors.of(context).primaryLight
               : AppColors.of(context).card,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 8,
+            vertical: 8,
+          ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
             borderSide: BorderSide(
@@ -341,6 +377,75 @@ class _InventoryTabState extends State<InventoryTab> {
     );
   }
 
+  List<Widget> _filterPills(List<String> brands, List<String> models,
+      List<int> years) {
+    return [
+      _pill(
+        'Brand',
+        _brand,
+        [for (final b in brands) (b, b)],
+        onChanged: (v) => setState(() {
+          _brand = v;
+          _model = null;
+        }),
+      ),
+      _pill('Model', _model, [
+        for (final m in models) (m, m),
+      ], onChanged: (v) => setState(() => _model = v)),
+      _pill('Year', _year, [
+        for (final y in years) (y, '$y'),
+      ], onChanged: (v) => setState(() => _year = v)),
+      _pill('Fuel', _fuel, [
+        for (final f in FuelType.values) (f, f.label),
+      ], onChanged: (v) => setState(() => _fuel = v)),
+      _pill('Price', _price, [
+        for (final p in _PriceRange.values) (p, p.label),
+      ], onChanged: (v) => setState(() => _price = v)),
+      _morePill(),
+    ];
+  }
+
+  List<Widget> _mobileStatusChips(AppState state) {
+    final colors = AppColors.of(context);
+    final items = <_Kpi>[
+      _Kpi(
+        label: 'Available',
+        count: state.availableCount,
+        color: colors.badgeGreenText,
+        status: VehicleStatus.available,
+      ),
+      _Kpi(
+        label: 'On Test Drive',
+        count: state.onTestDriveCount,
+        color: colors.badgeOrangeText,
+        status: VehicleStatus.onTestDrive,
+      ),
+      _Kpi(
+        label: 'Booked',
+        count: state.bookedCount,
+        color: colors.badgeBlueText,
+        status: VehicleStatus.booked,
+      ),
+      _Kpi(
+        label: 'Sold',
+        count: state.soldCount,
+        color: colors.badgeRedText,
+        status: VehicleStatus.sold,
+      ),
+    ];
+    return [
+      for (final kpi in items)
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: _KpiChip(
+            kpi: kpi,
+            active: _status == kpi.status,
+            onTap: () => _selectStatus(_status == kpi.status ? null : kpi.status),
+          ),
+        ),
+    ];
+  }
+
   Widget _morePill() {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
@@ -355,10 +460,11 @@ class _InventoryTabState extends State<InventoryTab> {
         label: const Text('More'),
         dropdownMenuEntries: const [
           DropdownMenuEntry(value: 'status_all', label: 'All statuses'),
+          DropdownMenuEntry(value: 'status_available', label: 'Available only'),
           DropdownMenuEntry(
-              value: 'status_available', label: 'Available only'),
-          DropdownMenuEntry(
-              value: 'status_on_test', label: 'On Test Drive only'),
+            value: 'status_on_test',
+            label: 'On Test Drive only',
+          ),
           DropdownMenuEntry(value: 'status_booked', label: 'Booked only'),
           DropdownMenuEntry(value: 'status_sold', label: 'Sold only'),
           DropdownMenuEntry(value: 'sort_newest', label: 'Sort: Newest'),
@@ -406,17 +512,17 @@ class _InventoryTabState extends State<InventoryTab> {
           isDense: true,
           filled: true,
           fillColor: AppColors.of(context).card,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 8,
+            vertical: 8,
+          ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide:
-                BorderSide(color: AppColors.of(context).border),
+            borderSide: BorderSide(color: AppColors.of(context).border),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide:
-                BorderSide(color: AppColors.of(context).border),
+            borderSide: BorderSide(color: AppColors.of(context).border),
           ),
         ),
       ),
@@ -441,7 +547,8 @@ class _InventoryTabState extends State<InventoryTab> {
       if (query.isNotEmpty) {
         final haystack =
             '${v.brand} ${v.model} ${v.year} ${v.fuelType.label} '
-            '${v.transmission.label} ${v.registration}'.toLowerCase();
+                    '${v.transmission.label} ${v.registration}'
+                .toLowerCase();
         if (!haystack.contains(query)) return false;
       }
       return true;
@@ -504,8 +611,11 @@ class _InventoryTabState extends State<InventoryTab> {
       );
       return;
     }
-    final ok = await WhatsAppService.shareVehicle(phone, vehicle,
-        showroomName: state.settings.showroomName);
+    final ok = await WhatsAppService.shareVehicle(
+      phone,
+      vehicle,
+      showroomName: state.settings.showroomName,
+    );
     if (!ok && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('WhatsApp is not available.')),
@@ -522,8 +632,11 @@ class _InventoryTabState extends State<InventoryTab> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          icon: const Icon(Icons.sell_outlined,
-              color: Color(0xFFB42318), size: 30),
+          icon: const Icon(
+            Icons.sell_outlined,
+            color: Color(0xFFB42318),
+            size: 30,
+          ),
           title: const Text('Mark as Sold?'),
           content: Text(
             '${vehicle.title} will move to the Sold section of your inventory.',
@@ -576,8 +689,7 @@ class _InventoryTabState extends State<InventoryTab> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            style:
-                FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Delete'),
           ),
@@ -589,12 +701,8 @@ class _InventoryTabState extends State<InventoryTab> {
 }
 
 class _InventoryHeader extends StatelessWidget {
-  const _InventoryHeader({
-    required this.adminUnlocked,
-    required this.onAdd,
-  });
+  const _InventoryHeader({required this.onAdd});
 
-  final bool adminUnlocked;
   final VoidCallback? onAdd;
 
   @override
@@ -657,14 +765,16 @@ class _InventoryHeader extends StatelessWidget {
               ],
             ),
           ),
-          if (adminUnlocked && onAdd != null)
+          if (onAdd != null)
             FilledButton.icon(
               onPressed: onAdd,
               style: FilledButton.styleFrom(
                 backgroundColor: Colors.white,
                 foregroundColor: colors.navy,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
               ),
               icon: const Icon(Icons.add, size: 18),
               label: const Text(
@@ -754,52 +864,62 @@ class _Segment extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 17,
-                color: active
-                    ? colors.primaryHover
-                    : colors.textSecondary,
-              ),
-              const SizedBox(width: 7),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                  color: active
-                      ? colors.primaryHover
-                      : colors.textSecondary,
-                ),
-              ),
-              const SizedBox(width: 7),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: active
-                      ? colors.primaryLight
-                      : colors.background,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  '$count',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
-                    color: active
-                        ? colors.primaryHover
-                        : colors.textSecondary,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxWidth < 170;
+            return Padding(
+              padding: EdgeInsets.symmetric(vertical: compact ? 8 : 9),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (!compact) ...[
+                    Icon(
+                      icon,
+                      size: 17,
+                      color:
+                          active ? colors.primaryHover : colors.textSecondary,
+                    ),
+                    const SizedBox(width: 7),
+                  ],
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: compact ? 12.5 : 13.5,
+                        fontWeight:
+                            active ? FontWeight.w800 : FontWeight.w600,
+                        color:
+                            active ? colors.primaryHover : colors.textSecondary,
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: active ? colors.primaryLight : colors.background,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '$count',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: active
+                            ? colors.primaryHover
+                            : colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
@@ -906,9 +1026,7 @@ class _KpiChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: active ? colors.primary : colors.border,
-            ),
+            border: Border.all(color: active ? colors.primary : colors.border),
           ),
           child: Row(
             children: [
@@ -926,9 +1044,7 @@ class _KpiChip extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                  color: active
-                      ? colors.primaryHover
-                      : colors.textPrimary,
+                  color: active ? colors.primaryHover : colors.textPrimary,
                 ),
               ),
               const SizedBox(width: 7),
@@ -973,9 +1089,7 @@ class _VehicleGroups extends StatelessWidget {
 
   List<(VehicleStatus, String, List<Vehicle>)> get _groups {
     if (soldSection) {
-      return [
-        (VehicleStatus.sold, 'Sold', vehicles),
-      ];
+      return [(VehicleStatus.sold, 'Sold', vehicles)];
     }
     return [
       for (final status in [
@@ -994,91 +1108,100 @@ class _VehicleGroups extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      child: CustomScrollView(
-        slivers: [
-          for (final (status, label, groupVehicles) in _groups) ...[
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 10, bottom: 8),
-                child: Row(
-                  children: [
-                    _GroupIcon(status: status),
-                    const SizedBox(width: 8),
-                    Text(
-                      label,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleSmall
-                          ?.copyWith(fontWeight: FontWeight.w800),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Give the grid a little more room on phones (and when admin
+        // quick-actions are visible) so cards never overflow while scrolling.
+        final narrow = constraints.maxWidth < 640;
+        final adminExtra = adminUnlocked ? 42.0 : 0.0;
+        final mainAxisExtent = (narrow ? 318.0 : 356.0) + adminExtra;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+          child: CustomScrollView(
+            slivers: [
+              for (final (status, label, groupVehicles) in _groups) ...[
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 10, bottom: 8),
+                    child: Row(
+                      children: [
+                        _GroupIcon(status: status),
+                        const SizedBox(width: 8),
+                        Text(
+                          label,
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.background,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: colors.border),
+                          ),
+                          child: Text(
+                            '${groupVehicles.length}',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: colors.background,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: colors.border),
+                  ),
+                ),
+                if (gridView)
+                  SliverGrid(
+                    gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                      maxCrossAxisExtent: narrow ? 280 : 380,
+                      mainAxisExtent: mainAxisExtent,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                    ),
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) => _VehicleCard(
+                        vehicle: groupVehicles[index],
+                        grid: true,
+                        adminUnlocked: adminUnlocked,
+                        onTap: () => onTapVehicle(groupVehicles[index]),
+                        onShare: () => onShare(groupVehicles[index]),
+                        onStatus: (s) => onStatus(groupVehicles[index], s),
+                        onDelete: () => onDelete(groupVehicles[index]),
+                        onEdit: () => onEdit(groupVehicles[index]),
                       ),
-                      child: Text(
-                        '${groupVehicles.length}',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
-                          color: colors.textSecondary,
+                      childCount: groupVehicles.length,
+                    ),
+                  )
+                else
+                  SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _VehicleCard(
+                          vehicle: groupVehicles[index],
+                          grid: false,
+                          adminUnlocked: adminUnlocked,
+                          onTap: () => onTapVehicle(groupVehicles[index]),
+                          onShare: () => onShare(groupVehicles[index]),
+                          onStatus: (s) => onStatus(groupVehicles[index], s),
+                          onDelete: () => onDelete(groupVehicles[index]),
+                          onEdit: () => onEdit(groupVehicles[index]),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            if (gridView)
-              SliverGrid(
-                gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 380,
-                  mainAxisExtent: 356,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                ),
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) => _VehicleCard(
-                    vehicle: groupVehicles[index],
-                    grid: true,
-                    adminUnlocked: adminUnlocked,
-                    onTap: () => onTapVehicle(groupVehicles[index]),
-                    onShare: () => onShare(groupVehicles[index]),
-                    onStatus: (s) => onStatus(groupVehicles[index], s),
-                    onDelete: () => onDelete(groupVehicles[index]),
-                    onEdit: () => onEdit(groupVehicles[index]),
-                  ),
-                  childCount: groupVehicles.length,
-                ),
-              )
-            else
-              SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) => Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: _VehicleCard(
-                      vehicle: groupVehicles[index],
-                      grid: false,
-                      adminUnlocked: adminUnlocked,
-                      onTap: () => onTapVehicle(groupVehicles[index]),
-                      onShare: () => onShare(groupVehicles[index]),
-                      onStatus: (s) => onStatus(groupVehicles[index], s),
-                      onDelete: () => onDelete(groupVehicles[index]),
-                      onEdit: () => onEdit(groupVehicles[index]),
+                      childCount: groupVehicles.length,
                     ),
                   ),
-                  childCount: groupVehicles.length,
-                ),
-              ),
-          ],
-        ],
-      ),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -1093,25 +1216,25 @@ class _GroupIcon extends StatelessWidget {
     final colors = AppColors.of(context);
     final (bg, fg, icon) = switch (status) {
       VehicleStatus.available => (
-          colors.badgeGreenBg,
-          colors.badgeGreenText,
-          Icons.check_circle_outline,
-        ),
+        colors.badgeGreenBg,
+        colors.badgeGreenText,
+        Icons.check_circle_outline,
+      ),
       VehicleStatus.onTestDrive => (
-          colors.badgeOrangeBg,
-          colors.badgeOrangeText,
-          Icons.route_outlined,
-        ),
+        colors.badgeOrangeBg,
+        colors.badgeOrangeText,
+        Icons.route_outlined,
+      ),
       VehicleStatus.booked => (
-          colors.badgeBlueBg,
-          colors.badgeBlueText,
-          Icons.event_available_outlined,
-        ),
+        colors.badgeBlueBg,
+        colors.badgeBlueText,
+        Icons.event_available_outlined,
+      ),
       VehicleStatus.sold => (
-          colors.badgeRedBg,
-          colors.badgeRedText,
-          Icons.sell_outlined,
-        ),
+        colors.badgeRedBg,
+        colors.badgeRedText,
+        Icons.sell_outlined,
+      ),
     };
     return Container(
       width: 28,
@@ -1162,7 +1285,7 @@ class _VehicleCard extends StatelessWidget {
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _gridPhoto(context, photo, sold),
+                  Expanded(child: _gridPhoto(context, photo, sold)),
                   _gridInfo(context, theme, colors),
                 ],
               )
@@ -1183,9 +1306,7 @@ class _VehicleCard extends StatelessWidget {
       children: [
         ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-          child: SizedBox(
-            height: 148,
-            width: double.infinity,
+          child: SizedBox.expand(
             child: photo == null
                 ? _PhotoPlaceholder()
                 : Image.file(
@@ -1195,11 +1316,7 @@ class _VehicleCard extends StatelessWidget {
                   ),
           ),
         ),
-        Positioned(
-          top: 8,
-          left: 8,
-          child: StatusBadge(status: vehicle.status),
-        ),
+        Positioned(top: 8, left: 8, child: StatusBadge(status: vehicle.status)),
         Positioned(
           top: 6,
           right: 6,
@@ -1224,8 +1341,10 @@ class _VehicleCard extends StatelessWidget {
                     color: Colors.black54,
                   ),
                   padding: EdgeInsets.zero,
-                  constraints:
-                      const BoxConstraints(minWidth: 32, minHeight: 32),
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
                 ),
               ),
             ],
@@ -1289,22 +1408,36 @@ class _VehicleCard extends StatelessWidget {
     );
   }
 
-  Widget _gridInfo(
-      BuildContext context, ThemeData theme, AppColors colors) {
+  Widget _gridInfo(BuildContext context, ThemeData theme, AppColors colors) {
     return Padding(
       padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Text(
-                  vehicle.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w800),
+              Text(
+                vehicle.brand.isEmpty ? vehicle.name : vehicle.brand,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(
+                vehicle.model.isNotEmpty
+                    ? vehicle.model
+                    : 'Model not set',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: vehicle.model.isNotEmpty
+                      ? FontWeight.w700
+                      : FontWeight.w500,
+                  color: vehicle.model.isNotEmpty
+                      ? colors.primaryHover
+                      : colors.textSecondary,
                 ),
               ),
             ],
@@ -1314,7 +1447,14 @@ class _VehicleCard extends StatelessWidget {
             spacing: 10,
             runSpacing: 4,
             children: [
-              _SpecChip(Icons.local_gas_station_outlined, vehicle.fuelType.label),
+              _SpecChip(
+                Icons.calendar_today_outlined,
+                '${vehicle.year}',
+              ),
+              _SpecChip(
+                Icons.local_gas_station_outlined,
+                vehicle.fuelType.label,
+              ),
               _SpecChip(Icons.settings_outlined, vehicle.transmission.label),
               _SpecChip(Icons.speed_outlined, formatKm(vehicle.odometerKm)),
             ],
@@ -1326,6 +1466,8 @@ class _VehicleCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   formatPrice(vehicle.price),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleMedium?.copyWith(
                     color: colors.primaryHover,
                     fontWeight: FontWeight.w900,
@@ -1333,12 +1475,17 @@ class _VehicleCard extends StatelessWidget {
                 ),
               ),
               if (vehicle.registration.isNotEmpty)
-                Text(
-                  vehicle.registration,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: colors.textSecondary, fontSize: 11),
+                Flexible(
+                  child: Text(
+                    vehicle.registration,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.textSecondary,
+                      fontSize: 11,
+                    ),
+                  ),
                 ),
             ],
           ),
@@ -1388,22 +1535,43 @@ class _VehicleCard extends StatelessWidget {
     );
   }
 
-  Widget _listInfo(
-      BuildContext context, ThemeData theme, AppColors colors) {
+  Widget _listInfo(BuildContext context, ThemeData theme, AppColors colors) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Text(
-                  vehicle.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w800),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      vehicle.brand.isEmpty ? vehicle.name : vehicle.brand,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      vehicle.model.isNotEmpty
+                          ? vehicle.model
+                          : 'Model not set',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: vehicle.model.isNotEmpty
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: vehicle.model.isNotEmpty
+                            ? colors.primaryHover
+                            : colors.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               StatusBadge(status: vehicle.status),
@@ -1411,12 +1579,13 @@ class _VehicleCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            '${vehicle.fuelType.label} • ${vehicle.transmission.label} • '
-            '${formatKm(vehicle.odometerKm)}',
+            '${vehicle.year} • ${vehicle.fuelType.label} • '
+            '${vehicle.transmission.label} • ${formatKm(vehicle.odometerKm)}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: colors.textSecondary),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.textSecondary,
+            ),
           ),
           const SizedBox(height: 8),
           Row(
@@ -1463,10 +1632,22 @@ class _VehicleCard extends StatelessWidget {
   List<PopupMenuEntry<String>> _vehicleMenuItems(BuildContext context) {
     final colors = AppColors.of(context);
     if (!adminUnlocked) {
-      return const [
+      return [
+        PopupMenuItem(
+          value: 'edit',
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            leading: const Icon(Icons.edit_outlined, size: 20),
+            title: const Text('Edit Vehicle'),
+          ),
+        ),
+        const PopupMenuDivider(),
         PopupMenuItem(
           enabled: false,
-          child: Text('Admin unlock required to change status'),
+          child: const Text(
+            'Admin unlock required to change status / delete',
+          ),
         ),
       ];
     }
@@ -1476,8 +1657,11 @@ class _VehicleCard extends StatelessWidget {
         child: ListTile(
           contentPadding: EdgeInsets.zero,
           dense: true,
-          leading:
-              Icon(Icons.check_circle_outline, color: colors.badgeGreenText, size: 20),
+          leading: Icon(
+            Icons.check_circle_outline,
+            color: colors.badgeGreenText,
+            size: 20,
+          ),
           title: const Text('Mark Available'),
         ),
       ),
@@ -1486,8 +1670,11 @@ class _VehicleCard extends StatelessWidget {
         child: ListTile(
           contentPadding: EdgeInsets.zero,
           dense: true,
-          leading:
-              Icon(Icons.event_available_outlined, color: colors.badgeBlueText, size: 20),
+          leading: Icon(
+            Icons.event_available_outlined,
+            color: colors.badgeBlueText,
+            size: 20,
+          ),
           title: const Text('Mark Booked'),
         ),
       ),
@@ -1496,8 +1683,11 @@ class _VehicleCard extends StatelessWidget {
         child: ListTile(
           contentPadding: EdgeInsets.zero,
           dense: true,
-          leading:
-              Icon(Icons.sell_outlined, color: colors.badgeRedText, size: 20),
+          leading: Icon(
+            Icons.sell_outlined,
+            color: colors.badgeRedText,
+            size: 20,
+          ),
           title: const Text('Mark Sold'),
         ),
       ),
@@ -1516,7 +1706,11 @@ class _VehicleCard extends StatelessWidget {
         child: ListTile(
           contentPadding: EdgeInsets.zero,
           dense: true,
-          leading: Icon(Icons.delete_outline, color: colors.badgeRedText, size: 20),
+          leading: Icon(
+            Icons.delete_outline,
+            color: colors.badgeRedText,
+            size: 20,
+          ),
           title: Text('Delete', style: TextStyle(color: colors.badgeRedText)),
         ),
       ),
@@ -1572,11 +1766,7 @@ class _PhotoAction extends StatelessWidget {
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onPressed,
-          child: SizedBox(
-            width: 32,
-            height: 32,
-            child: Center(child: child),
-          ),
+          child: SizedBox(width: 32, height: 32, child: Center(child: child)),
         ),
       ),
     );
@@ -1617,7 +1807,11 @@ class _StatusQuickAction extends StatelessWidget {
               width: active ? 1.4 : 1,
             ),
           ),
-          child: Icon(icon, size: 16, color: active ? color : colors.textSecondary),
+          child: Icon(
+            icon,
+            size: 16,
+            color: active ? color : colors.textSecondary,
+          ),
         ),
       ),
     );
@@ -1684,8 +1878,11 @@ class _VehicleMenu extends StatelessWidget {
             child: ListTile(
               contentPadding: EdgeInsets.zero,
               dense: true,
-              leading: Icon(Icons.check_circle_outline,
-                  color: colors.badgeGreenText, size: 20),
+              leading: Icon(
+                Icons.check_circle_outline,
+                color: colors.badgeGreenText,
+                size: 20,
+              ),
               title: const Text('Mark Available'),
             ),
           ),
@@ -1694,8 +1891,11 @@ class _VehicleMenu extends StatelessWidget {
             child: ListTile(
               contentPadding: EdgeInsets.zero,
               dense: true,
-              leading: Icon(Icons.event_available_outlined,
-                  color: colors.badgeBlueText, size: 20),
+              leading: Icon(
+                Icons.event_available_outlined,
+                color: colors.badgeBlueText,
+                size: 20,
+              ),
               title: const Text('Mark Booked'),
             ),
           ),
@@ -1704,8 +1904,11 @@ class _VehicleMenu extends StatelessWidget {
             child: ListTile(
               contentPadding: EdgeInsets.zero,
               dense: true,
-              leading: Icon(Icons.sell_outlined,
-                  color: colors.badgeRedText, size: 20),
+              leading: Icon(
+                Icons.sell_outlined,
+                color: colors.badgeRedText,
+                size: 20,
+              ),
               title: const Text('Mark Sold'),
             ),
           ),
@@ -1724,17 +1927,33 @@ class _VehicleMenu extends StatelessWidget {
             child: ListTile(
               contentPadding: EdgeInsets.zero,
               dense: true,
-              leading: Icon(Icons.delete_outline,
-                  color: colors.badgeRedText, size: 20),
-              title: Text('Delete',
-                  style: TextStyle(color: colors.badgeRedText)),
+              leading: Icon(
+                Icons.delete_outline,
+                color: colors.badgeRedText,
+                size: 20,
+              ),
+              title: Text(
+                'Delete',
+                style: TextStyle(color: colors.badgeRedText),
+              ),
             ),
           ),
-        ] else
+        ] else ...[
+          PopupMenuItem(
+            value: 'edit',
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              leading: const Icon(Icons.edit_outlined, size: 20),
+              title: const Text('Edit Vehicle'),
+            ),
+          ),
+          const PopupMenuDivider(),
           const PopupMenuItem(
             enabled: false,
-            child: Text('Admin unlock required to change status'),
+            child: Text('Admin unlock required to change status / delete'),
           ),
+        ],
       ],
       icon: const Icon(Icons.more_vert, size: 20),
     );
@@ -1893,7 +2112,10 @@ class _EmptyInventory extends StatelessWidget {
       icon: Icons.directions_car_outlined,
       title: 'No vehicles found',
       subtitle: 'Try clearing the search or filters.',
-      action: OutlinedButton(onPressed: onClear, child: const Text('Clear filters')),
+      action: OutlinedButton(
+        onPressed: onClear,
+        child: const Text('Clear filters'),
+      ),
     );
   }
 }

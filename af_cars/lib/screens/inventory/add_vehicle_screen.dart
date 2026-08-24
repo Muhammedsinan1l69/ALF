@@ -68,13 +68,19 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
     final v = widget.initialVehicle;
     _brandController = TextEditingController(text: v?.brand ?? '');
     _modelController = TextEditingController(text: v?.model ?? '');
-    _priceController =
-        TextEditingController(text: v == null ? '' : v.price.round().toString());
-    _odometerController =
-        TextEditingController(text: v == null ? '' : '${v.odometerKm}');
+    _priceController = TextEditingController(
+      text: v == null ? '' : v.price.round().toString(),
+    );
+    _odometerController = TextEditingController(
+      text: v == null ? '' : '${v.odometerKm}',
+    );
     _conditionController = TextEditingController(text: v?.condition ?? '');
-    _showroomController = TextEditingController(text: v?.showroomLocation ?? '');
-    _registrationController = TextEditingController(text: v?.registration ?? '');
+    _showroomController = TextEditingController(
+      text: v?.showroomLocation ?? '',
+    );
+    _registrationController = TextEditingController(
+      text: v?.registration ?? '',
+    );
     _year = v?.year;
     _ownerCount = v?.ownerCount ?? 1;
     _fuelType = v?.fuelType ?? FuelType.petrol;
@@ -100,19 +106,14 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEdit ? 'Edit Vehicle' : 'Add Vehicle'),
-      ),
+      appBar: AppBar(title: Text(_isEdit ? 'Edit Vehicle' : 'Add Vehicle')),
       body: Column(
         children: [
           _stepIndicator(),
           Expanded(
             child: IndexedStack(
               index: _step,
-              children: [
-                _buildSpecsStep(state),
-                _buildPhotosStep(),
-              ],
+              children: [_buildSpecsStep(state), _buildPhotosStep()],
             ),
           ),
           _bottomBar(),
@@ -161,17 +162,23 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
   Widget _buildSpecsStep(AppState state) {
     final year = DateTime.now().year;
     final years = List.generate(26, (i) => year - i);
-    final stateBrands =
-        state.vehicles.map((v) => v.brand).where((b) => b.isNotEmpty).toSet();
+    final stateBrands = state.vehicles
+        .map((v) => v.brand)
+        .where((b) => b.isNotEmpty)
+        .toSet();
     final brandOptions = {...stateBrands, ..._commonBrands}.toList()..sort();
-    final modelOptions = state.vehicles
-        .where((v) =>
-            v.brand.toLowerCase() == _brandController.text.trim().toLowerCase())
-        .map((v) => v.model)
-        .where((m) => m.isNotEmpty)
-        .toSet()
-        .toList()
-      ..sort();
+    final modelOptions =
+        state.vehicles
+            .where(
+              (v) =>
+                  v.brand.toLowerCase() ==
+                  _brandController.text.trim().toLowerCase(),
+            )
+            .map((v) => v.model)
+            .where((m) => m.isNotEmpty)
+            .toSet()
+            .toList()
+          ..sort();
 
     return Form(
       key: _formKey,
@@ -192,6 +199,7 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
               return TextFormField(
                 controller: controller,
                 focusNode: focusNode,
+                onChanged: (value) => _brandController.text = value,
                 decoration: const InputDecoration(
                   labelText: 'Brand *',
                   prefixIcon: Icon(Icons.directions_car),
@@ -214,6 +222,7 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
               return TextFormField(
                 controller: controller,
                 focusNode: focusNode,
+                onChanged: (value) => _modelController.text = value,
                 decoration: const InputDecoration(
                   labelText: 'Model *',
                   prefixIcon: Icon(Icons.model_training),
@@ -234,8 +243,7 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
                     prefixIcon: Icon(Icons.calendar_today),
                   ),
                   items: years
-                      .map((y) =>
-                          DropdownMenuItem(value: y, child: Text('$y')))
+                      .map((y) => DropdownMenuItem(value: y, child: Text('$y')))
                       .toList(),
                   onChanged: (y) => setState(() => _year = y),
                   validator: (v) => v == null ? 'Select year' : null,
@@ -250,8 +258,12 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
                     prefixIcon: Icon(Icons.person),
                   ),
                   items: [1, 2, 3, 4, 5]
-                      .map((o) => DropdownMenuItem(
-                          value: o, child: Text('$o Owner${o > 1 ? 's' : ''}')))
+                      .map(
+                        (o) => DropdownMenuItem(
+                          value: o,
+                          child: Text('$o Owner${o > 1 ? 's' : ''}'),
+                        ),
+                      )
                       .toList(),
                   onChanged: (o) => setState(() => _ownerCount = o ?? 1),
                 ),
@@ -287,45 +299,49 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
             },
           ),
           const SizedBox(height: 16),
-          Text('Fuel Type',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleSmall
-                  ?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            'Fuel Type',
+            style: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             children: FuelType.values
-                .map((f) => ChoiceChip(
-                      label: Text(f.label),
-                      selected: _fuelType == f,
-                      onSelected: (_) => setState(() => _fuelType = f),
-                    ))
+                .map(
+                  (f) => ChoiceChip(
+                    label: Text(f.label),
+                    selected: _fuelType == f,
+                    onSelected: (_) => setState(() => _fuelType = f),
+                  ),
+                )
                 .toList(),
           ),
           const SizedBox(height: 16),
-          Text('Transmission',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleSmall
-                  ?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            'Transmission',
+            style: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             children: Transmission.values
-                .map((t) => ChoiceChip(
-                      label: Text(t.label),
-                      selected: _transmission == t,
-                      onSelected: (_) => setState(() => _transmission = t),
-                    ))
+                .map(
+                  (t) => ChoiceChip(
+                    label: Text(t.label),
+                    selected: _transmission == t,
+                    onSelected: (_) => setState(() => _transmission = t),
+                  ),
+                )
                 .toList(),
           ),
           const SizedBox(height: 16),
-          Text('Vehicle Status',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleSmall
-                  ?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            'Vehicle Status',
+            style: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -333,21 +349,21 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
               for (final s in VehicleStatus.values)
                 if (s != VehicleStatus.onTestDrive ||
                     _status == VehicleStatus.onTestDrive)
-                ChoiceChip(
-                  label: Text(s.label),
-                  selected: _status == s,
-                  onSelected: s == VehicleStatus.onTestDrive
-                      ? null
-                      : (_) => setState(() => _status = s),
-                ),
+                  ChoiceChip(
+                    label: Text(s.label),
+                    selected: _status == s,
+                    onSelected: s == VehicleStatus.onTestDrive
+                        ? null
+                        : (_) => setState(() => _status = s),
+                  ),
             ],
           ),
           const SizedBox(height: 16),
-          Text('Ownership Classification (Admin only)',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleSmall
-                  ?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            'Ownership Classification (Admin only)',
+            style: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 8),
           SegmentedButton<OwnershipType>(
             segments: const [
@@ -410,9 +426,11 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
         ),
         const SizedBox(height: 4),
         Text(
-          'Capture directly or pick from the gallery. ${_photos.length}/10 added.',
-          style: theme.textTheme.bodySmall
-              ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          'Capture directly or pick several photos from the gallery at once. '
+          '${_photos.length}/10 added.',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
         const SizedBox(height: 16),
         GridView.count(
@@ -487,16 +505,16 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: AppColors.of(context).primary,
-            width: 1.5,
-          ),
+          border: Border.all(color: AppColors.of(context).primary, width: 1.5),
           color: AppColors.of(context).primaryLight,
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.add_a_photo_outlined, color: AppColors.of(context).primaryHover),
+            Icon(
+              Icons.add_a_photo_outlined,
+              color: AppColors.of(context).primaryHover,
+            ),
             SizedBox(height: 6),
             Text(
               'Add Photo',
@@ -523,14 +541,12 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
               title: const Text('Take Photo'),
-              onTap: () =>
-                  Navigator.of(sheetContext).pop(ImageSource.camera),
+              onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
             ),
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Choose from Gallery'),
-              onTap: () =>
-                  Navigator.of(sheetContext).pop(ImageSource.gallery),
+              title: const Text('Choose from Gallery (multi-select)'),
+              onTap: () => Navigator.of(sheetContext).pop(ImageSource.gallery),
             ),
             const SizedBox(height: 8),
           ],
@@ -538,20 +554,28 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
       ),
     );
     if (source == null) return;
-    final file = await _picker.pickImage(
-      source: source,
+    if (source == ImageSource.camera) {
+      final file = await _picker.pickImage(
+        source: ImageSource.camera,
+        maxWidth: 1600,
+        imageQuality: 85,
+      );
+      await _importAll([?file]);
+      return;
+    }
+    final files = await _picker.pickMultiImage(
       maxWidth: 1600,
       imageQuality: 85,
     );
-    await _import(file);
+    await _importAll(files);
   }
 
   Widget _bottomBar() {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFE6E9F0))),
+      decoration: BoxDecoration(
+        color: AppColors.of(context).card,
+        border: Border(top: BorderSide(color: AppColors.of(context).border)),
       ),
       child: Row(
         children: [
@@ -588,11 +612,16 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
     );
   }
 
-  Future<void> _import(XFile? file) async {
-    if (file == null || _photos.length >= 10) return;
-    final path = await PhotoService.importPhoto(file, prefix: 'vehicle');
-    if (!mounted) return;
-    setState(() => _photos.add(path));
+  Future<void> _importAll(List<XFile> files) async {
+    if (files.isEmpty || _photos.length >= 10) return;
+    final remaining = 10 - _photos.length;
+    final imported = <String>[];
+    for (final file in files.take(remaining)) {
+      final path = await PhotoService.importPhoto(file, prefix: 'vehicle');
+      imported.add(path);
+    }
+    if (!mounted || imported.isEmpty) return;
+    setState(() => _photos.addAll(imported));
   }
 
   Future<void> _publish() async {

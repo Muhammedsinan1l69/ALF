@@ -11,28 +11,32 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.admin == true;
     }
 
-    // Vehicle inventory: read for any signed-in staff, write for admins.
+    // Vehicle inventory: staff can read and add vehicles (salesmen add cars
+    // from the showroom floor); only admins can delete.
     match /vehicles/{vehicleId} {
       allow read: if isSignedIn();
-      allow create, update, delete: if isAdmin();
+      allow create, update: if isSignedIn();
+      allow delete: if isAdmin();
     }
 
-    // Leads: staff can read and create; status updates by admins.
+    // Leads: staff read, create and update (salesmen move leads through
+    // New -> Contacted -> Converted); only admins delete.
     match /leads/{leadId} {
-      allow read, create: if isSignedIn();
-      allow update, delete: if isAdmin();
+      allow read, create, update: if isSignedIn();
+      allow delete: if isAdmin();
     }
 
-    // Test drives: staff logs them in/out; admins manage.
+    // Test drives: staff logs them in/out; only admins delete.
     match /testDrives/{entryId} {
-      allow read, create: if isSignedIn();
-      allow update, delete: if isAdmin();
+      allow read, create, update: if isSignedIn();
+      allow delete: if isAdmin();
     }
 
-    // Admin settings (PIN hash, sync metadata, acknowledged matches).
+    // App settings (shared admin phone + hashed PIN, showroom name, sync
+    // metadata). The PIN is stored salted + hashed, so signed-in staff can
+    // read/write it to keep every device on the same PIN.
     match /settings/{docId} {
-      allow read: if isSignedIn();
-      allow write: if isAdmin();
+      allow read, write: if isSignedIn();
     }
   }
 }

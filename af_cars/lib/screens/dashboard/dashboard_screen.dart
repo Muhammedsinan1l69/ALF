@@ -30,7 +30,7 @@ class DashboardScreen extends StatelessWidget {
     final uri = WhatsAppService.shareUri(
       lead.phone,
       'Hi ${lead.name}, thank you for your interest in the '
-      '${lead.interestedVehicle} at AF Cars. Please reply here anytime!',
+      '${lead.interestedVehicle} at ALF Cars. Please reply here anytime!',
     );
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
       if (context.mounted) {
@@ -241,7 +241,7 @@ class _Header extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                "Here's what's happening at AF Cars today.",
+                "Here's what's happening at ALF Cars today.",
                 style: theme.textTheme.bodySmall
                     ?.copyWith(color: colors.textSecondary),
               ),

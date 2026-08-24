@@ -32,25 +32,25 @@ class LeadDetailsScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final (badgeBg, badgeFg, badgeText) = switch (lead.status) {
       LeadStatus.newLead => (
-          AppColors.of(context).badgeOrangeBg,
-          AppColors.of(context).badgeOrangeText,
-          'New Lead',
-        ),
+        AppColors.of(context).badgeOrangeBg,
+        AppColors.of(context).badgeOrangeText,
+        'New Lead',
+      ),
       LeadStatus.contacted => (
-          AppColors.of(context).primaryLight,
-          AppColors.of(context).primaryHover,
-          'Contacted',
-        ),
+        AppColors.of(context).primaryLight,
+        AppColors.of(context).primaryHover,
+        'Contacted',
+      ),
       LeadStatus.converted => (
-          AppColors.of(context).badgeGreenBg,
-          AppColors.of(context).badgeGreenText,
-          'Converted',
-        ),
+        AppColors.of(context).badgeGreenBg,
+        AppColors.of(context).badgeGreenText,
+        'Converted',
+      ),
       LeadStatus.closed => (
-          const Color(0xFFE5E7EB),
-          AppColors.of(context).textSecondary,
-          'Closed',
-        ),
+        const Color(0xFFE5E7EB),
+        AppColors.of(context).textSecondary,
+        'Closed',
+      ),
     };
 
     return Scaffold(
@@ -69,8 +69,7 @@ class LeadDetailsScreen extends StatelessWidget {
             itemBuilder: (_) => const [
               PopupMenuItem(
                 value: 'delete',
-                child: Text('Delete lead',
-                    style: TextStyle(color: Colors.red)),
+                child: Text('Delete lead', style: TextStyle(color: Colors.red)),
               ),
             ],
           ),
@@ -94,9 +93,12 @@ class LeadDetailsScreen extends StatelessWidget {
                         child: Text(
                           lead.customerName.isEmpty
                               ? '?'
-                              : lead.customerName.characters.first.toUpperCase(),
+                              : lead.customerName.characters.first
+                                    .toUpperCase(),
                           style: const TextStyle(
-                              fontSize: 18, fontWeight: FontWeight.w800),
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -106,20 +108,24 @@ class LeadDetailsScreen extends StatelessWidget {
                           children: [
                             Text(
                               lead.customerName,
-                              style: theme.textTheme.titleLarge
-                                  ?.copyWith(fontWeight: FontWeight.w800),
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                             Text(
                               '${lead.referralSource.label} • ${timeAgo(lead.createdAt)}',
                               style: theme.textTheme.bodySmall?.copyWith(
-                                  color: AppColors.of(context).textSecondary),
+                                color: AppColors.of(context).textSecondary,
+                              ),
                             ),
                           ],
                         ),
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 5),
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
                         decoration: BoxDecoration(
                           color: badgeBg,
                           borderRadius: BorderRadius.circular(999),
@@ -137,17 +143,43 @@ class LeadDetailsScreen extends StatelessWidget {
                   ),
                   const Divider(height: 24),
                   _row(context, Icons.phone_outlined, 'Phone', lead.phone),
-                  _row(context, Icons.location_on_outlined, 'Location / Address',
-                      lead.location.isEmpty ? '—' : lead.location),
-                  _row(context, Icons.directions_car_outlined, 'Vehicle of Interest',
-                      lead.vehicleOfInterest),
-                  _row(context, Icons.share_outlined, 'Referral Source',
-                      lead.referralSource.label),
-                  _row(context, Icons.notes_outlined, 'Notes',
-                      lead.notes.isEmpty ? '—' : lead.notes,
-                      multiline: true),
-                  _row(context, Icons.schedule_outlined, 'Created At',
-                      formatDate(lead.createdAt)),
+                  _row(
+                    context,
+                    Icons.location_on_outlined,
+                    'Location / Address',
+                    lead.location.isEmpty ? '—' : lead.location,
+                  ),
+                  _row(
+                    context,
+                    Icons.directions_car_outlined,
+                    'Vehicle of Interest',
+                    lead.vehicleOfInterest,
+                  ),
+                  _row(
+                    context,
+                    Icons.currency_rupee,
+                    'Budget Range',
+                    _budgetLabel(lead),
+                  ),
+                  _row(
+                    context,
+                    Icons.share_outlined,
+                    'Referral Source',
+                    lead.referralSource.label,
+                  ),
+                  _row(
+                    context,
+                    Icons.notes_outlined,
+                    'Notes',
+                    lead.notes.isEmpty ? '—' : lead.notes,
+                    multiline: true,
+                  ),
+                  _row(
+                    context,
+                    Icons.schedule_outlined,
+                    'Created At',
+                    formatDate(lead.createdAt),
+                  ),
                 ],
               ),
             ),
@@ -165,8 +197,9 @@ class LeadDetailsScreen extends StatelessWidget {
           Text(
             'Status: ${lead.status.label}. Open the menu for more options.',
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: AppColors.of(context).textSecondary),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: AppColors.of(context).textSecondary,
+            ),
           ),
         ],
       ),
@@ -182,6 +215,15 @@ class LeadDetailsScreen extends StatelessWidget {
     };
   }
 
+  String _budgetLabel(Lead lead) {
+    if (!lead.hasBudget) return '—';
+    final parts = <String>[
+      if (lead.budgetMin != null) 'From ${formatPrice(lead.budgetMin!)}',
+      if (lead.budgetMax != null) 'Up to ${formatPrice(lead.budgetMax!)}',
+    ];
+    return parts.join(' • ');
+  }
+
   void _advanceStatus(BuildContext context, AppState state, Lead lead) {
     final next = switch (lead.status) {
       LeadStatus.newLead => LeadStatus.contacted,
@@ -190,13 +232,17 @@ class LeadDetailsScreen extends StatelessWidget {
       LeadStatus.closed => LeadStatus.newLead,
     };
     state.updateLeadStatus(lead.id, next);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Lead marked as ${next.label}.')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('Lead marked as ${next.label}.')));
   }
 
-  Widget _row(BuildContext context, IconData icon, String label, String value,
-      {bool multiline = false}) {
+  Widget _row(
+    BuildContext context,
+    IconData icon,
+    String label,
+    String value, {
+    bool multiline = false,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
@@ -204,15 +250,18 @@ class LeadDetailsScreen extends StatelessWidget {
         children: [
           Icon(icon, size: 18, color: AppColors.of(context).primaryHover),
           const SizedBox(width: 12),
-          SizedBox(
-            width: 140,
+          Expanded(
+            flex: 2,
             child: Text(
               label,
               style: TextStyle(
-                  color: AppColors.of(context).textSecondary, fontSize: 13),
+                color: AppColors.of(context).textSecondary,
+                fontSize: 13,
+              ),
             ),
           ),
           Expanded(
+            flex: 3,
             child: Text(
               value,
               style: TextStyle(
@@ -228,7 +277,10 @@ class LeadDetailsScreen extends StatelessWidget {
   }
 
   Future<void> _confirmDelete(
-      BuildContext context, AppState state, Lead lead) async {
+    BuildContext context,
+    AppState state,
+    Lead lead,
+  ) async {
     final navigator = Navigator.of(context);
     final confirmed = await showDialog<bool>(
       context: context,

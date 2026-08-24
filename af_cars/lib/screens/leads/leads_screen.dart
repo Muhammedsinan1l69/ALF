@@ -45,7 +45,7 @@ class _LeadsScreenState extends State<LeadsScreen> {
     final uri = WhatsAppService.shareUri(
       lead.phone,
       'Hi ${lead.name}, thank you for your interest in the '
-      '${lead.interestedVehicle} at AF Cars. Please reply here anytime!',
+      '${lead.interestedVehicle} at ALF Cars. Please reply here anytime!',
     );
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
       if (mounted) {

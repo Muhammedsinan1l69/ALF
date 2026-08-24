@@ -113,7 +113,7 @@ class _AdminPinScreenState extends State<AdminPinScreen> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'AF CARS',
+                    'ALF CARS',
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w900,
                       letterSpacing: 2,

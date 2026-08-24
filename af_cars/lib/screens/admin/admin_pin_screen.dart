@@ -34,6 +34,20 @@ class _AdminPinScreenState extends State<AdminPinScreen> {
     final state = context.watch<AppState>();
     final theme = Theme.of(context);
 
+    // A freshly installed device may receive the shared admin PIN from the
+    // cloud after this screen is shown; switch to verification once it lands.
+    if (_stage == _PinStage.setup && state.settings.hasPin) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _stage == _PinStage.setup && state.settings.hasPin) {
+          setState(() {
+            _stage = _PinStage.verify;
+            _entered = '';
+            _firstPin = null;
+          });
+        }
+      });
+    }
+
     final (title, subtitle) = switch (_stage) {
       _PinStage.setup => (
           'Create Admin PIN',
@@ -88,7 +102,7 @@ class _AdminPinScreenState extends State<AdminPinScreen> {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'AF CARS',
+                      'ALF CARS',
                       style: TextStyle(
                         fontWeight: FontWeight.w900,
                         letterSpacing: 2,

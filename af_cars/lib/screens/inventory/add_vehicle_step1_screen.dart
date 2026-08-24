@@ -96,7 +96,7 @@ class _AddVehicleStep1ScreenState extends State<AddVehicleStep1Screen> {
       'status': _status,
       'ownershipType': _ownership,
       'showroomLocation': _locationController.text.trim().isEmpty
-          ? 'AF Cars Kakkanad'
+          ? 'ALF Cars Kakkanad'
           : _locationController.text.trim(),
       'regNumber': _regController.text.trim().toUpperCase(),
       'notes': _notesController.text.trim(),
@@ -233,7 +233,7 @@ class _AddVehicleStep1ScreenState extends State<AddVehicleStep1Screen> {
                       controller: _locationController,
                       decoration: const InputDecoration(
                         labelText: 'Showroom Location',
-                        hintText: 'e.g. AF Cars Kakkanad',
+                        hintText: 'e.g. ALF Cars Kakkanad',
                         prefixIcon: Icon(Icons.location_on_outlined),
                       ),
                     ),

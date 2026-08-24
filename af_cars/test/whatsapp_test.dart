@@ -34,11 +34,11 @@ void main() {
     test('shareUri encodes the message payload', () {
       final uri = WhatsAppService.shareUri(
         '9876543210',
-        'Hi! *AF Cars* special offer.',
+        'Hi! *ALF Cars* special offer.',
       );
       expect(uri.host, 'wa.me');
       expect(uri.path, '/919876543210');
-      expect(uri.queryParameters['text'], contains('AF Cars'));
+      expect(uri.queryParameters['text'], contains('ALF Cars'));
       expect(uri.queryParameters['text'], contains('*'));
     });
 

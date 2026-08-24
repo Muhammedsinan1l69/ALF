@@ -41,6 +41,7 @@ class SmartMatchService {
     if (!_transmissionMatches(vehicle, query)) return false;
     if (!_yearMatches(vehicle, query)) return false;
     if (!_priceMatches(vehicle, query)) return false;
+    if (!_budgetMatches(vehicle, lead)) return false;
 
     final hasBrand = vehicle.brand.toLowerCase().isNotEmpty &&
         query.contains(vehicle.brand.toLowerCase());
@@ -124,5 +125,17 @@ class SmartMatchService {
   static double? _parsePrice(String? raw) {
     if (raw == null) return null;
     return double.tryParse(raw.replaceAll(RegExp(r'[,\s]'), ''));
+  }
+
+  /// Uses the lead's explicit budget range (when set) so smart matches only
+  /// surface vehicles the customer can actually afford.
+  static bool _budgetMatches(Vehicle vehicle, Lead lead) {
+    if (lead.budgetMin != null && vehicle.price < lead.budgetMin!) {
+      return false;
+    }
+    if (lead.budgetMax != null && vehicle.price > lead.budgetMax!) {
+      return false;
+    }
+    return true;
   }
 }

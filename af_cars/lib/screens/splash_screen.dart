@@ -62,7 +62,7 @@ class _SplashScreenState extends State<SplashScreen> {
             ),
             const SizedBox(height: 24),
             Text(
-              'AF CARS',
+              'ALF CARS',
               style: TextStyle(
                 color: AppColors.light.textPrimary,
                 fontSize: 28,

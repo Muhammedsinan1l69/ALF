@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
+import '../services/sync_service.dart';
 import '../state/app_state.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -78,6 +79,8 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
+          _CloudSyncCard(state: state),
+          const SizedBox(height: 16),
           Card(
             child: Column(
               children: [
@@ -113,7 +116,10 @@ class SettingsScreen extends StatelessWidget {
                     context,
                     title: 'Showroom name',
                     initial: state.settings.showroomName,
-                    onSave: (v) => state.settings.setShowroomName(v),
+                    onSave: (v) async {
+                      await state.settings.setShowroomName(v);
+                      await state.syncService.pushPending();
+                    },
                   ),
                 ),
               ],
@@ -123,10 +129,10 @@ class SettingsScreen extends StatelessWidget {
           const Card(
             child: ListTile(
               leading: Icon(Icons.info_outline),
-              title: Text('AF Cars — Phase 1'),
+              title: Text('ALF Cars'),
               subtitle: Text(
-                'Offline-first build. Firebase cloud sync, SMS OTP and '
-                'WhatsApp photo attachments arrive in Phases 2–3.',
+                'Works offline. Firebase sync keeps the admin phone and PIN '
+                'shared across every device.',
               ),
             ),
           ),
@@ -163,6 +169,7 @@ class SettingsScreen extends StatelessWidget {
                 return;
               }
               state.settings.setAdminPhone(controller.text.trim());
+              state.syncService.pushPending();
               Navigator.of(dialogContext).pop();
             },
             child: const Text('Save'),
@@ -198,6 +205,139 @@ class SettingsScreen extends StatelessWidget {
             child: const Text('Save'),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _CloudSyncCard extends StatelessWidget {
+  const _CloudSyncCard({required this.state});
+
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final sync = state.syncStatus;
+    final (label, color, bg) = switch (sync.status) {
+      SyncConnectionStatus.connected => (
+        'Connected',
+        colors.badgeGreenText,
+        colors.badgeGreenBg,
+      ),
+      SyncConnectionStatus.connecting => (
+        'Connecting…',
+        colors.badgeOrangeText,
+        colors.badgeOrangeBg,
+      ),
+      SyncConnectionStatus.error => (
+        'Needs attention',
+        colors.badgeRedText,
+        colors.badgeRedBg,
+      ),
+      SyncConnectionStatus.localOnly => (
+        'Local only',
+        colors.textSecondary,
+        colors.background,
+      ),
+    };
+    final lastSynced = sync.lastSyncedAt == null
+        ? 'Not synced yet'
+        : 'Last synced ${formatTime(sync.lastSyncedAt!)}';
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Cloud Sync',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: bg,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.cloud_done_outlined, size: 14, color: color),
+                      const SizedBox(width: 5),
+                      Text(
+                        label,
+                        style: TextStyle(
+                          color: color,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              sync.status == SyncConnectionStatus.localOnly
+                  ? 'Firebase is not configured yet. Add your project keys in '
+                      'lib/core/firebase/firebase_options.dart to enable '
+                      'multi-device sync.'
+                  : 'Vehicles, leads, test drives, admin phone and PIN stay '
+                      'in sync across all devices.',
+              style: TextStyle(color: colors.textSecondary, fontSize: 13),
+            ),
+            if (sync.error != null &&
+                sync.status == SyncConnectionStatus.error) ...[
+              const SizedBox(height: 8),
+              Text(
+                sync.error!,
+                style: TextStyle(
+                  color: colors.badgeRedText,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '$lastSynced • ${state.pendingSyncCount} pending',
+                    style: TextStyle(
+                      color: colors.textSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    state.syncService.pushPending();
+                    state.syncService.pull();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Sync started.'),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.sync, size: 18),
+                  label: const Text('Sync Now'),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

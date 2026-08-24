@@ -36,7 +36,7 @@ void main() {
       ),
     );
 
-    expect(find.text('2021 Hyundai Creta'), findsOneWidget);
+    expect(find.text('Hyundai Creta'), findsOneWidget);
     expect(find.text('₹12,50,000'), findsOneWidget);
     expect(find.text('Available'), findsOneWidget);
   });

@@ -1,13 +1,14 @@
-# AF Cars - Cloud Backend
+# ALF Cars - Cloud Backend
 
-Minimal Firebase backend for the AF Cars dealership app.
+Firebase backend for the ALF Cars dealership app.
 
 ## What's included
 
-- `index.js` - callable functions (health check, admin claim) and a Firestore
-  trigger that creates smart-match alerts when a matching vehicle is added.
+- `index.js` - callable functions (health check, admin claim verified against
+  the registered admin phone) and a Firestore trigger that creates smart-match
+  alerts when a matching vehicle is added.
 - `firestore.rules` / `storage.rules` - role-based security (signed-in staff
-  read, admin writes).
+  read and update; admins delete; settings sync shared across devices).
 - `firestore.indexes.json` - composite indexes used by the app queries.
 
 ## Local development
@@ -27,7 +28,6 @@ firebase deploy
 
 ## Next steps
 
-- Verify admin phone number before granting the `admin` custom claim.
-- Replace `LocalSyncService` in the Flutter app with Firestore sync
-  (push local Hive changes, subscribe to Firestore streams).
 - Add a WhatsApp notification trigger when a lead or booking changes status.
+- Upload vehicle photos to Firebase Storage so images follow cars across
+  devices (the app currently stores photo file paths locally).

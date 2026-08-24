@@ -57,16 +57,15 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
             onPressed: () => _shareWhatsApp(context, state, vehicle),
             icon: const WhatsAppIcon(size: 20),
           ),
-          if (state.adminUnlocked)
-            IconButton(
-              tooltip: 'Edit vehicle',
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => AddVehicleScreen(initialVehicle: vehicle),
-                ),
+          IconButton(
+            tooltip: 'Edit vehicle',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => AddVehicleScreen(initialVehicle: vehicle),
               ),
-              icon: const Icon(Icons.edit_outlined),
             ),
+            icon: const Icon(Icons.edit_outlined),
+          ),
           if (state.adminUnlocked)
             PopupMenuButton<String>(
               tooltip: 'More options',
@@ -81,8 +80,10 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                   value: 'delete',
                   child: ListTile(
                     leading: Icon(Icons.delete_outline, color: Colors.red),
-                    title: Text('Delete vehicle',
-                        style: TextStyle(color: Colors.red)),
+                    title: Text(
+                      'Delete vehicle',
+                      style: TextStyle(color: Colors.red),
+                    ),
                     contentPadding: EdgeInsets.zero,
                   ),
                 ),
@@ -96,191 +97,254 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-          _gallery(vehicle),
-          const SizedBox(height: 16),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+              _gallery(vehicle),
+              const SizedBox(height: 16),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Text(
-                          '${vehicle.brand} ${vehicle.model}',
-                          style: theme.textTheme.titleLarge
-                              ?.copyWith(fontWeight: FontWeight.w800),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              vehicle.name,
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          StatusBadge(status: vehicle.status),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${vehicle.year} • ${vehicle.fuelType.label} • '
+                        '${vehicle.transmission.label}',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: AppColors.of(context).textSecondary,
                         ),
                       ),
-                      StatusBadge(status: vehicle.status),
+                      const SizedBox(height: 10),
+                      Text(
+                        formatPrice(vehicle.price),
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          color: AppColors.of(context).primaryHover,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${vehicle.year} • ${vehicle.fuelType.label} • '
-                    '${vehicle.transmission.label}',
-                    style: theme.textTheme.bodyMedium
-                        ?.copyWith(color: AppColors.of(context).textSecondary),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      _specRow(
+                        Icons.calendar_today_outlined,
+                        'Year of Manufacture',
+                        '${vehicle.year}',
+                      ),
+                      _specRow(
+                        Icons.speed_outlined,
+                        'Odometer (Mileage)',
+                        formatKm(vehicle.odometerKm),
+                      ),
+                      _specRow(
+                        Icons.local_gas_station_outlined,
+                        'Fuel Type',
+                        vehicle.fuelType.label,
+                      ),
+                      _specRow(
+                        Icons.settings_outlined,
+                        'Transmission',
+                        vehicle.transmission.label,
+                      ),
+                      _specRow(
+                        Icons.person_outline,
+                        'Owner Count',
+                        '${vehicle.ownerCount} Owner${vehicle.ownerCount > 1 ? 's' : ''}',
+                      ),
+                      _specRow(
+                        Icons.confirmation_number_outlined,
+                        'Registration',
+                        vehicle.registration.isEmpty
+                            ? '—'
+                            : vehicle.registration,
+                      ),
+                      _specRow(
+                        Icons.location_on_outlined,
+                        'Location',
+                        vehicle.showroomLocation,
+                      ),
+                      _specRow(
+                        Icons.notes_outlined,
+                        'Description',
+                        vehicle.condition.isEmpty
+                            ? 'No description added.'
+                            : vehicle.condition,
+                        multiline: true,
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    formatPrice(vehicle.price),
-                    style: theme.textTheme.headlineSmall?.copyWith(
+                ),
+              ),
+              if (state.adminUnlocked) ...[
+                const SizedBox(height: 12),
+                Card(
+                  color: AppColors.of(context).primaryLight,
+                  child: ListTile(
+                    leading: Icon(
+                      Icons.admin_panel_settings,
                       color: AppColors.of(context).primaryHover,
-                      fontWeight: FontWeight.w800,
+                    ),
+                    title: const Text('Ownership classification'),
+                    subtitle: Text(vehicle.ownershipType.label),
+                    trailing: Icon(
+                      vehicle.ownershipType == OwnershipType.owned
+                          ? Icons.domain
+                          : Icons.handshake,
+                      color: AppColors.of(context).primaryHover,
                     ),
                   ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  _specRow(Icons.calendar_today_outlined,
-                      'Year of Manufacture', '${vehicle.year}'),
-                  _specRow(Icons.speed_outlined, 'Odometer (Mileage)',
-                      formatKm(vehicle.odometerKm)),
-                  _specRow(Icons.local_gas_station_outlined, 'Fuel Type',
-                      vehicle.fuelType.label),
-                  _specRow(Icons.settings_outlined, 'Transmission',
-                      vehicle.transmission.label),
-                  _specRow(Icons.person_outline, 'Owner Count',
-                      '${vehicle.ownerCount} Owner${vehicle.ownerCount > 1 ? 's' : ''}'),
-                  _specRow(
-                      Icons.confirmation_number_outlined,
-                      'Registration',
-                      vehicle.registration.isEmpty ? '—' : vehicle.registration),
-                  _specRow(Icons.location_on_outlined, 'Location',
-                      vehicle.showroomLocation),
-                  _specRow(Icons.notes_outlined, 'Description',
-                      vehicle.condition.isEmpty
-                          ? 'No description added.'
-                          : vehicle.condition,
-                      multiline: true),
-                ],
-              ),
-            ),
-          ),
-          if (state.adminUnlocked) ...[
-            const SizedBox(height: 12),
-            Card(
-              color: AppColors.of(context).primaryLight,
-              child: ListTile(
-                leading: Icon(Icons.admin_panel_settings,
-                    color: AppColors.of(context).primaryHover),
-                title: const Text('Ownership classification'),
-                subtitle: Text(vehicle.ownershipType.label),
-                trailing: Icon(
-                  vehicle.ownershipType == OwnershipType.owned
-                      ? Icons.domain
-                      : Icons.handshake,
-                  color: AppColors.of(context).primaryHover,
                 ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Vehicle status',
-                      style: theme.textTheme.titleSmall
-                          ?.copyWith(fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Booked cars stay in the inventory section. '
-                      'Marking a car Sold moves it to the Sold section.',
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: AppColors.of(context).textSecondary),
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
+                const SizedBox(height: 12),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        for (final s in [
-                          VehicleStatus.available,
-                          VehicleStatus.booked,
-                          VehicleStatus.sold,
-                        ])
-                          ChoiceChip(
-                            avatar: Icon(
-                              switch (s) {
-                                VehicleStatus.available =>
-                                  Icons.check_circle_outline,
-                                VehicleStatus.booked =>
-                                  Icons.event_available_outlined,
-                                VehicleStatus.onTestDrive =>
-                                  Icons.route_outlined,
-                                VehicleStatus.sold => Icons.sell_outlined,
-                              },
-                              size: 16,
-                            ),
-                            label: Text(s.label),
-                            selected: vehicle.status == s,
-                            onSelected: (_) =>
-                                _changeStatus(context, state, vehicle, s),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: vehicle.status == VehicleStatus.available
-                                ? null
-                                : () => _changeStatus(context, state, vehicle,
-                                    VehicleStatus.available),
-                            icon: const Icon(Icons.check_circle_outline, size: 18),
-                            label: const Text('Available'),
+                        Text(
+                          'Vehicle status',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: FilledButton.tonalIcon(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.of(context).badgeBlueBg,
-                              foregroundColor: AppColors.of(context).badgeBlueText,
-                            ),
-                            onPressed: vehicle.status == VehicleStatus.booked
-                                ? null
-                                : () => _changeStatus(context, state, vehicle,
-                                    VehicleStatus.booked),
-                            icon: const Icon(Icons.event_available_outlined, size: 18),
-                            label: const Text('Booked'),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Booked cars stay in the inventory section. '
+                          'Marking a car Sold moves it to the Sold section.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: AppColors.of(context).textSecondary,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: FilledButton.tonalIcon(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.of(context).badgeRedBg,
-                              foregroundColor: AppColors.of(context).badgeRedText,
-                            ),
-                            onPressed: vehicle.status == VehicleStatus.sold
-                                ? null
-                                : () => _changeStatus(context, state, vehicle,
-                                    VehicleStatus.sold),
-                            icon: const Icon(Icons.sell_outlined, size: 18),
-                            label: const Text('Sold'),
-                          ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            for (final s in [
+                              VehicleStatus.available,
+                              VehicleStatus.booked,
+                              VehicleStatus.sold,
+                            ])
+                              ChoiceChip(
+                                avatar: Icon(switch (s) {
+                                  VehicleStatus.available =>
+                                    Icons.check_circle_outline,
+                                  VehicleStatus.booked =>
+                                    Icons.event_available_outlined,
+                                  VehicleStatus.onTestDrive =>
+                                    Icons.route_outlined,
+                                  VehicleStatus.sold => Icons.sell_outlined,
+                                }, size: 16),
+                                label: Text(s.label),
+                                selected: vehicle.status == s,
+                                onSelected: (_) =>
+                                    _changeStatus(context, state, vehicle, s),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final availableButton = OutlinedButton.icon(
+                              onPressed:
+                                  vehicle.status == VehicleStatus.available
+                                  ? null
+                                  : () => _changeStatus(
+                                      context,
+                                      state,
+                                      vehicle,
+                                      VehicleStatus.available,
+                                    ),
+                              icon: const Icon(
+                                Icons.check_circle_outline,
+                                size: 18,
+                              ),
+                              label: const Text('Available'),
+                            );
+                            final bookedButton = FilledButton.tonalIcon(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppColors.of(context)
+                                    .badgeBlueBg,
+                                foregroundColor: AppColors.of(context)
+                                    .badgeBlueText,
+                              ),
+                              onPressed: vehicle.status == VehicleStatus.booked
+                                  ? null
+                                  : () => _changeStatus(
+                                      context,
+                                      state,
+                                      vehicle,
+                                      VehicleStatus.booked,
+                                    ),
+                              icon: const Icon(
+                                Icons.event_available_outlined,
+                                size: 18,
+                              ),
+                              label: const Text('Booked'),
+                            );
+                            final soldButton = FilledButton.tonalIcon(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppColors.of(context)
+                                    .badgeRedBg,
+                                foregroundColor: AppColors.of(context)
+                                    .badgeRedText,
+                              ),
+                              onPressed: vehicle.status == VehicleStatus.sold
+                                  ? null
+                                  : () => _changeStatus(
+                                      context,
+                                      state,
+                                      vehicle,
+                                      VehicleStatus.sold,
+                                    ),
+                              icon: const Icon(Icons.sell_outlined, size: 18),
+                              label: const Text('Sold'),
+                            );
+                            if (constraints.maxWidth < 560) {
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  availableButton,
+                                  const SizedBox(height: 8),
+                                  bookedButton,
+                                  const SizedBox(height: 8),
+                                  soldButton,
+                                ],
+                              );
+                            }
+                            return Row(
+                              children: [
+                                Expanded(child: availableButton),
+                                const SizedBox(width: 8),
+                                Expanded(child: bookedButton),
+                                const SizedBox(width: 8),
+                                Expanded(child: soldButton),
+                              ],
+                            );
+                          },
                         ),
                       ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
-          ],
+              ],
               const SizedBox(height: 100),
             ],
           ),
@@ -288,23 +352,22 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
       ),
       bottomNavigationBar: _BottomBar(
         vehicle: vehicle,
-        onTestDrive: state.adminUnlocked &&
-                vehicle.status == VehicleStatus.available
+        onTestDrive:
+            state.adminUnlocked && vehicle.status == VehicleStatus.available
             ? () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => TestDriveLogOutScreen(vehicle: vehicle),
-                  ),
-                )
+                MaterialPageRoute(
+                  builder: (_) => TestDriveLogOutScreen(vehicle: vehicle),
+                ),
+              )
             : state.adminUnlocked &&
-                    vehicle.status == VehicleStatus.onTestDrive &&
-                    activeDrive != null
-                ? () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            TestDriveLogInScreen(entry: activeDrive),
-                      ),
-                    )
-                : null,
+                  vehicle.status == VehicleStatus.onTestDrive &&
+                  activeDrive != null
+            ? () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => TestDriveLogInScreen(entry: activeDrive),
+                ),
+              )
+            : null,
         onViewFullDetails: () => _showFullDetails(context, state, vehicle),
       ),
     );
@@ -406,8 +469,11 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
     );
   }
 
-  Widget _thumb(String path,
-      {required bool selected, required VoidCallback onTap}) {
+  Widget _thumb(
+    String path, {
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -416,7 +482,9 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: selected ? AppColors.of(context).primary : Colors.transparent,
+            color: selected
+                ? AppColors.of(context).primary
+                : Colors.transparent,
             width: 2,
           ),
         ),
@@ -437,8 +505,12 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
     );
   }
 
-  Widget _specRow(IconData icon, String label, String value,
-      {bool multiline = false}) {
+  Widget _specRow(
+    IconData icon,
+    String label,
+    String value, {
+    bool multiline = false,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(
@@ -451,11 +523,15 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
               color: AppColors.of(context).background,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(icon, size: 17, color: AppColors.of(context).primaryHover),
+            child: Icon(
+              icon,
+              size: 17,
+              color: AppColors.of(context).primaryHover,
+            ),
           ),
           const SizedBox(width: 12),
-          SizedBox(
-            width: 150,
+          Expanded(
+            flex: 2,
             child: Text(
               label,
               style: TextStyle(
@@ -465,6 +541,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
             ),
           ),
           Expanded(
+            flex: 3,
             child: Text(
               value,
               style: TextStyle(
@@ -479,8 +556,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
     );
   }
 
-  void _showFullDetails(
-      BuildContext context, AppState state, Vehicle vehicle) {
+  void _showFullDetails(BuildContext context, AppState state, Vehicle vehicle) {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -493,23 +569,32 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  vehicle.title,
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleLarge
+                  vehicle.name,
+                  style: Theme.of(context).textTheme.titleLarge
                       ?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 12),
                 if (vehicle.registration.isNotEmpty)
-                  _detailLine('Registration',
-                      vehicle.registration, Icons.confirmation_number_outlined),
-                _detailLine('Showroom Location', vehicle.showroomLocation,
-                    Icons.location_on_outlined),
-                _detailLine('Odometer', formatKm(vehicle.odometerKm),
-                    Icons.speed_outlined),
-                _detailLine('Owner Count',
-                    '${vehicle.ownerCount} Owner${vehicle.ownerCount > 1 ? 's' : ''}',
-                    Icons.person_outline),
+                  _detailLine(
+                    'Registration',
+                    vehicle.registration,
+                    Icons.confirmation_number_outlined,
+                  ),
+                _detailLine(
+                  'Showroom Location',
+                  vehicle.showroomLocation,
+                  Icons.location_on_outlined,
+                ),
+                _detailLine(
+                  'Odometer',
+                  formatKm(vehicle.odometerKm),
+                  Icons.speed_outlined,
+                ),
+                _detailLine(
+                  'Owner Count',
+                  '${vehicle.ownerCount} Owner${vehicle.ownerCount > 1 ? 's' : ''}',
+                  Icons.person_outline,
+                ),
                 const SizedBox(height: 12),
                 const Text(
                   'Condition & Notes',
@@ -521,7 +606,9 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                       ? 'Excellent condition. Fully inspected and ready for test drive.'
                       : vehicle.condition,
                   style: TextStyle(
-                      color: AppColors.of(context).textSecondary, height: 1.45),
+                    color: AppColors.of(context).textSecondary,
+                    height: 1.45,
+                  ),
                 ),
                 const SizedBox(height: 20),
                 SizedBox(
@@ -553,13 +640,14 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
           Text(
             '$label: ',
             style: TextStyle(
-                color: AppColors.of(context).textSecondary, fontSize: 13),
+              color: AppColors.of(context).textSecondary,
+              fontSize: 13,
+            ),
           ),
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(
-                  fontSize: 13, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -597,12 +685,16 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                 return;
               }
               Navigator.of(dialogContext).pop();
-              final ok = await WhatsAppService.shareVehicle(phone, vehicle,
-                  showroomName: state.settings.showroomName);
+              final ok = await WhatsAppService.shareVehicle(
+                phone,
+                vehicle,
+                showroomName: state.settings.showroomName,
+              );
               if (!ok && context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                      content: Text('WhatsApp is not available on this device.')),
+                    content: Text('WhatsApp is not available on this device.'),
+                  ),
                 );
               }
             },
@@ -623,8 +715,11 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          icon: const Icon(Icons.sell_outlined,
-              color: Color(0xFFB42318), size: 30),
+          icon: const Icon(
+            Icons.sell_outlined,
+            color: Color(0xFFB42318),
+            size: 30,
+          ),
           title: const Text('Mark as Sold?'),
           content: Text(
             '${vehicle.title} will move to the Sold section of your inventory.',
@@ -661,7 +756,10 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
   }
 
   Future<void> _confirmDelete(
-      BuildContext context, AppState state, Vehicle vehicle) async {
+    BuildContext context,
+    AppState state,
+    Vehicle vehicle,
+  ) async {
     final navigator = Navigator.of(context);
     final confirmed = await showDialog<bool>(
       context: context,

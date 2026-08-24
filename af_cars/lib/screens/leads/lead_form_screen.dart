@@ -17,6 +17,8 @@ class _LeadFormScreenState extends State<LeadFormScreen> {
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _locationController = TextEditingController();
+  final _budgetMinController = TextEditingController();
+  final _budgetMaxController = TextEditingController();
   final _interestController = TextEditingController();
   final _notesController = TextEditingController();
   ReferralSource _referral = ReferralSource.walkIn;
@@ -26,6 +28,8 @@ class _LeadFormScreenState extends State<LeadFormScreen> {
     _nameController.dispose();
     _phoneController.dispose();
     _locationController.dispose();
+    _budgetMinController.dispose();
+    _budgetMaxController.dispose();
     _interestController.dispose();
     _notesController.dispose();
     super.dispose();
@@ -71,6 +75,44 @@ class _LeadFormScreenState extends State<LeadFormScreen> {
                 labelText: 'Location / Address',
                 prefixIcon: Icon(Icons.location_on_outlined),
               ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Budget Range (optional)',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    controller: _budgetMinController,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Min (₹)',
+                      hintText: 'e.g. 800000',
+                      prefixIcon: Icon(Icons.currency_rupee),
+                    ),
+                    validator: _validateBudget,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextFormField(
+                    controller: _budgetMaxController,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Max (₹)',
+                      hintText: 'e.g. 1500000',
+                      prefixIcon: Icon(Icons.currency_rupee),
+                    ),
+                    validator: _validateBudget,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 12),
             TextFormField(
@@ -133,11 +175,25 @@ class _LeadFormScreenState extends State<LeadFormScreen> {
   void _save() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final state = context.read<AppState>();
+    final minBudget = double.tryParse(_budgetMinController.text.trim());
+    final maxBudget = double.tryParse(_budgetMaxController.text.trim());
+    if (minBudget != null &&
+        maxBudget != null &&
+        minBudget > maxBudget) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Minimum budget cannot be higher than maximum.'),
+        ),
+      );
+      return;
+    }
     state.addLead(
       Lead(
         customerName: _nameController.text.trim(),
         phone: _phoneController.text.trim(),
         location: _locationController.text.trim(),
+        budgetMin: minBudget,
+        budgetMax: maxBudget,
         vehicleOfInterest: _interestController.text.trim(),
         referralSource: _referral,
         notes: _notesController.text.trim(),
@@ -149,5 +205,13 @@ class _LeadFormScreenState extends State<LeadFormScreen> {
       const SnackBar(content: Text('Lead saved. Smart match alerts will appear '
           'when a matching car is added.')),
     );
+  }
+
+  String? _validateBudget(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return null;
+    final parsed = double.tryParse(text);
+    if (parsed == null || parsed < 0) return 'Enter a valid amount';
+    return null;
   }
 }

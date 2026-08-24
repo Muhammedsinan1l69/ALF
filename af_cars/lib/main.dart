@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -11,13 +13,14 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final db = AppDatabase();
   await db.init();
-  final appState = AppState(db: db, syncService: const LocalSyncService());
+  final appState = AppState(db: db, syncService: FirebaseSyncService());
   appState.load();
-  runApp(AfCarsApp(state: appState));
+  unawaited(appState.startSync());
+  runApp(AlfCarsApp(state: appState));
 }
 
-class AfCarsApp extends StatelessWidget {
-  const AfCarsApp({super.key, required this.state});
+class AlfCarsApp extends StatelessWidget {
+  const AlfCarsApp({super.key, required this.state});
 
   final AppState state;
 
@@ -29,7 +32,7 @@ class AfCarsApp extends StatelessWidget {
         builder: (context) {
           final appState = context.watch<AppState>();
           return MaterialApp(
-            title: 'AF Cars',
+            title: 'ALF Cars',
             debugShowCheckedModeBanner: false,
             theme: buildAppTheme(),
             darkTheme: buildDarkTheme(),

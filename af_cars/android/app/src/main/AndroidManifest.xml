@@ -2,7 +2,7 @@
     <!-- Required for cloud sync (Phase 2) and WhatsApp deep links. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="AF Cars"
+        android:label="ALF Cars"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

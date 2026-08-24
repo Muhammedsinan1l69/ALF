@@ -23,9 +23,9 @@ class AdminDashboardScreen extends StatelessWidget {
         actions: [
           IconButton(
             tooltip: 'Reset PIN',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ForgotPinScreen()),
-            ),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const ForgotPinScreen())),
             icon: const Icon(Icons.lock_reset_outlined),
           ),
           IconButton(
@@ -38,30 +38,24 @@ class AdminDashboardScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: _MetricCard(
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final cards = <Widget>[
+                _MetricCard(
                   label: 'Total Vehicles',
                   value: state.totalVehicles,
                   icon: Icons.directions_car,
                   color: theme.colorScheme.primary,
                   onTap: null,
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _MetricCard(
+                _MetricCard(
                   label: 'Dealership Owned',
                   value: state.ownedCount,
                   icon: Icons.domain,
                   color: const Color(0xFF1B7A3D),
                   onTap: () => _openClassified(context, OwnershipType.owned),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _MetricCard(
+                _MetricCard(
                   label: 'Park & Sale',
                   value: state.parkAndSaleCount,
                   icon: Icons.handshake,
@@ -69,14 +63,33 @@ class AdminDashboardScreen extends StatelessWidget {
                   onTap: () =>
                       _openClassified(context, OwnershipType.parkAndSale),
                 ),
-              ),
-            ],
+              ];
+              if (constraints.maxWidth >= 720) {
+                return Row(
+                  children: [
+                    for (final (i, card) in cards.indexed) ...[
+                      if (i > 0) const SizedBox(width: 12),
+                      Expanded(child: card),
+                    ],
+                  ],
+                );
+              }
+              return Column(
+                children: [
+                  for (final (i, card) in cards.indexed) ...[
+                    if (i > 0) const SizedBox(height: 12),
+                    card,
+                  ],
+                ],
+              );
+            },
           ),
           const SizedBox(height: 8),
           Text(
             'Tap Owned or Park & Sale to drill into classified inventory.',
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: theme.colorScheme.outline),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.outline,
+            ),
           ),
           const SizedBox(height: 16),
           Card(
@@ -95,7 +108,9 @@ class AdminDashboardScreen extends StatelessWidget {
             child: ListTile(
               leading: const Icon(Icons.add_circle_outline),
               title: const Text('Add Vehicle'),
-              subtitle: const Text('2-step wizard with ownership classification'),
+              subtitle: const Text(
+                '2-step wizard with ownership classification',
+              ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const AddVehicleScreen()),
@@ -113,9 +128,9 @@ class AdminDashboardScreen extends StatelessWidget {
                     : '${state.activeTestDrives.length} active drive(s)',
               ),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const TestDrivesTab()),
-              ),
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const TestDrivesTab())),
             ),
           ),
           const SizedBox(height: 12),
@@ -277,8 +292,10 @@ class _MetricCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 '$value',
-                style: theme.textTheme.headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w800, color: color),
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: color,
+                ),
               ),
               Text(
                 label,

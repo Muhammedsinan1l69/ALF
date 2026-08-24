@@ -111,6 +111,12 @@ class Vehicle {
 
   String get title => '$year $brand $model';
 
+  /// "BMW X5" style name; falls back to the full title when model is blank.
+  String get name {
+    final name = '$brand $model'.trim();
+    return name.isEmpty ? title : name;
+  }
+
   Map<String, dynamic> toMap() => {
         'id': id,
         'brand': brand,

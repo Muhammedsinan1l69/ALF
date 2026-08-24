@@ -68,7 +68,7 @@ class AppDrawer extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'AF CARS',
+                        'ALF CARS',
                         style: TextStyle(
                           color: colors.textPrimary,
                           fontWeight: FontWeight.w900,

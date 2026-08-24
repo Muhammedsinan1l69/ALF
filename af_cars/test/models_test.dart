@@ -3,6 +3,7 @@ import 'package:af_cars/data/models/test_drive.dart';
 import 'package:af_cars/data/models/vehicle.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+// ALF Cars model tests
 void main() {
   group('Vehicle', () {
     test('toMap/fromMap round-trips every field', () {
@@ -71,6 +72,20 @@ void main() {
   });
 
   group('Lead', () {
+    test('budget range round-trips', () {
+      final lead = Lead(
+        customerName: 'Sana',
+        phone: '9876501234',
+        vehicleOfInterest: 'Creta',
+        budgetMin: 800000,
+        budgetMax: 1500000,
+      );
+      final restored = Lead.fromMap(lead.toMap());
+      expect(restored.budgetMin, 800000);
+      expect(restored.budgetMax, 1500000);
+      expect(restored.hasBudget, isTrue);
+    });
+
     test('toMap/fromMap round-trips', () {
       final lead = Lead(
         id: 'lead-test-1',

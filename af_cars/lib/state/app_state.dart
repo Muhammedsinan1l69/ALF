@@ -46,12 +46,15 @@ class AppState extends ChangeNotifier {
   List<TestDrive> _testDrives = [];
   bool _adminUnlocked = false;
   MatchAlert? _pendingMatchPopup;
+  SyncStatus _syncStatus = const SyncStatus();
 
   bool get adminUnlocked => _adminUnlocked;
 
   /// A vehicle that just matched an open lead. The UI shows it as a
   /// persistent popup that only closes when the salesman minimises it.
   MatchAlert? get pendingMatchPopup => _pendingMatchPopup;
+
+  SyncStatus get syncStatus => _syncStatus;
 
   List<Vehicle> get vehicles => List.unmodifiable(_vehicles);
 
@@ -98,6 +101,29 @@ class AppState extends ChangeNotifier {
 
   /// Loads the local database into memory. Runs once at startup.
   void load() {
+    _vehicles = _vehiclesRepo.getAll();
+    _leads = _leadsRepo.getAll();
+    _testDrives = _testDrivesRepo.getAll();
+    _reconcileTestDriveStatus();
+    notifyListeners();
+  }
+
+  /// Connects cloud sync (Firebase when configured, otherwise local-only).
+  Future<void> startSync() async {
+    await syncService.start(
+      vehicles: _vehiclesRepo,
+      leads: _leadsRepo,
+      testDrives: _testDrivesRepo,
+      settings: settings,
+      onDataChanged: _reloadFromDisk,
+      onStatusChanged: (status) {
+        _syncStatus = status;
+        notifyListeners();
+      },
+    );
+  }
+
+  void _reloadFromDisk() {
     _vehicles = _vehiclesRepo.getAll();
     _leads = _leadsRepo.getAll();
     _testDrives = _testDrivesRepo.getAll();
@@ -311,6 +337,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> setAdminPin(String pin) async {
     await settings.setPin(pin);
+    await syncService.pushPending();
     notifyListeners();
   }
 

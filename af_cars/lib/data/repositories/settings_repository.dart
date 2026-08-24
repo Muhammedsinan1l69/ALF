@@ -37,11 +37,21 @@ class SettingsRepository {
     });
   }
 
+  Map<String, dynamic>? get pinRecord {
+    final record = box.get(_pinKey) as Map?;
+    return record == null ? null : Map<String, dynamic>.from(record);
+  }
+
+  /// Applies the admin PIN record synced from the cloud so every device
+  /// shares the same admin PIN.
+  Future<void> setPinRecord(Map<String, dynamic> record) =>
+      box.put(_pinKey, record);
+
   String? get adminPhone => box.get(_adminPhoneKey) as String?;
 
   Future<void> setAdminPhone(String phone) => box.put(_adminPhoneKey, phone);
 
-  String get showroomName => box.get(_showroomKey) as String? ?? 'AF Cars Showroom';
+  String get showroomName => box.get(_showroomKey) as String? ?? 'ALF Cars Showroom';
 
   Future<void> setShowroomName(String name) => box.put(_showroomKey, name);
 

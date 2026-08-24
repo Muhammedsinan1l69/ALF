@@ -82,11 +82,7 @@ class _DashboardTabState extends State<DashboardTab> {
                   );
                 }
                 return Column(
-                  children: [
-                    leadsCard,
-                    const SizedBox(height: 16),
-                    drivesCard,
-                  ],
+                  children: [leadsCard, const SizedBox(height: 16), drivesCard],
                 );
               },
             ),
@@ -97,9 +93,8 @@ class _DashboardTabState extends State<DashboardTab> {
   }
 
   void _openAlerts(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const AlertsScreen()),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const AlertsScreen()));
   }
 
   void _shareLead(BuildContext context, AppState state, Lead lead) {
@@ -136,65 +131,80 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Row(
+    final greeting = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '$_greeting, $salesman',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.of(context).textPrimary,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                "Here's what's happening at your showroom today.",
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: AppColors.of(context).textSecondary),
-              ),
-            ],
+        Text(
+          '$_greeting, $salesman',
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w800,
+            color: AppColors.of(context).textPrimary,
           ),
         ),
-        const SizedBox(width: 12),
-        _SyncChip(pending: pendingSync),
-        const SizedBox(width: 10),
-        _IconButtonWithBadge(
-          icon: Icons.notifications_outlined,
-          badge: alertCount,
-          tooltip: 'Alerts',
-          onTap: onAlertsTap,
-        ),
-        const SizedBox(width: 10),
-        CircleAvatar(
-          radius: 18,
-          backgroundColor: Colors.transparent,
-          child: Container(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  AppColors.of(context).primary,
-                  AppColors.of(context).navy,
-                ],
-              ),
-            ),
-            alignment: Alignment.center,
-            child: const Text(
-              'S',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
+        const SizedBox(height: 4),
+        Text(
+          "Here's what's happening at your showroom today.",
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: AppColors.of(context).textSecondary,
           ),
         ),
       ],
+    );
+    final actions = <Widget>[
+      _SyncChip(pending: pendingSync),
+      const SizedBox(width: 10),
+      _IconButtonWithBadge(
+        icon: Icons.notifications_outlined,
+        badge: alertCount,
+        tooltip: 'Alerts',
+        onTap: onAlertsTap,
+      ),
+      const SizedBox(width: 10),
+      CircleAvatar(
+        radius: 18,
+        backgroundColor: Colors.transparent,
+        child: Container(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                AppColors.of(context).primary,
+                AppColors.of(context).navy,
+              ],
+            ),
+          ),
+          alignment: Alignment.center,
+          child: const Text(
+            'S',
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+          ),
+        ),
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 620) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              greeting,
+              const SizedBox(height: 12),
+              Row(children: actions),
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: greeting),
+            const SizedBox(width: 12),
+            ...actions,
+          ],
+        );
+      },
     );
   }
 }
@@ -207,9 +217,12 @@ class _SyncChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final synced = pending == 0;
-    final color = synced ? AppColors.of(context).badgeGreenText : AppColors.of(context).badgeOrangeText;
-    final background =
-        synced ? AppColors.of(context).badgeGreenBg : AppColors.of(context).badgeOrangeBg;
+    final color = synced
+        ? AppColors.of(context).badgeGreenText
+        : AppColors.of(context).badgeOrangeText;
+    final background = synced
+        ? AppColors.of(context).badgeGreenBg
+        : AppColors.of(context).badgeOrangeBg;
     return Tooltip(
       message: synced
           ? 'All changes saved locally. Cloud sync arrives in Phase 2.'
@@ -227,7 +240,9 @@ class _SyncChip extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  synced ? Icons.cloud_done_outlined : Icons.cloud_upload_outlined,
+                  synced
+                      ? Icons.cloud_done_outlined
+                      : Icons.cloud_upload_outlined,
                   size: 14,
                   color: color,
                 ),
@@ -465,41 +480,73 @@ class _MatchBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final icon = Icon(Icons.star, color: AppColors.of(context).primary);
+    final text = Expanded(
+      child: Text(
+        '$count New vehicle match${count == 1 ? '' : 'es'} '
+        'found for your leads',
+        style: TextStyle(
+          color: AppColors.of(context).textPrimary,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+    final viewButton = FilledButton(
+      onPressed: onViewMatches,
+      style: FilledButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      ),
+      child: const Text('View Matches'),
+    );
+    final closeButton = IconButton(
+      tooltip: 'Dismiss',
+      onPressed: onClose,
+      icon: Icon(
+        Icons.close,
+        size: 18,
+        color: AppColors.of(context).textSecondary,
+      ),
+    );
+
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
       decoration: BoxDecoration(
         color: AppColors.of(context).primaryLight,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.of(context).primary.withValues(alpha: 0.35)),
+        border: Border.all(
+          color: AppColors.of(context).primary.withValues(alpha: 0.35),
+        ),
       ),
-      child: Row(
-        children: [
-          Icon(Icons.star, color: AppColors.of(context).primary),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              '$count New vehicle match${count == 1 ? '' : 'es'} '
-              'found for your leads',
-              style: TextStyle(
-                color: AppColors.of(context).textPrimary,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          FilledButton(
-            onPressed: onViewMatches,
-            style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            ),
-            child: const Text('View Matches'),
-          ),
-          IconButton(
-            tooltip: 'Dismiss',
-            onPressed: onClose,
-            icon: Icon(Icons.close, size: 18, color: AppColors.of(context).textSecondary),
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 520) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    icon,
+                    const SizedBox(width: 10),
+                    text,
+                    closeButton,
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Align(alignment: Alignment.centerRight, child: viewButton),
+              ],
+            );
+          }
+          return Row(
+            children: [
+              icon,
+              const SizedBox(width: 10),
+              text,
+              const SizedBox(width: 8),
+              viewButton,
+              closeButton,
+            ],
+          );
+        },
       ),
     );
   }
@@ -527,14 +574,18 @@ class _RecentLeadsCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 2,
               children: [
                 Text(
                   'Recent Leads',
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w800),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-                const Spacer(),
                 TextButton(onPressed: onViewAll, child: const Text('View All')),
               ],
             ),
@@ -565,14 +616,17 @@ class _RecentLeadsCard extends StatelessWidget {
                           lead.customerName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                       if (lead.status == LeadStatus.newLead)
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 3),
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: AppColors.of(context).badgeOrangeBg,
                             borderRadius: BorderRadius.circular(999),
@@ -593,8 +647,9 @@ class _RecentLeadsCard extends StatelessWidget {
                     children: [
                       Text(
                         lead.phone,
-                        style: theme.textTheme.bodySmall
-                            ?.copyWith(color: AppColors.of(context).textSecondary),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppColors.of(context).textSecondary,
+                        ),
                       ),
                       Text(
                         'Interested in ${lead.vehicleOfInterest}',
@@ -602,10 +657,22 @@ class _RecentLeadsCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall,
                       ),
+                      if (lead.hasBudget)
+                        Text(
+                          _budgetLabel(lead),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: AppColors.of(context).primaryHover,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       Text(
                         timeAgo(lead.createdAt),
                         style: theme.textTheme.bodySmall?.copyWith(
-                            color: AppColors.of(context).textSecondary, fontSize: 11),
+                          color: AppColors.of(context).textSecondary,
+                          fontSize: 11,
+                        ),
                       ),
                     ],
                   ),
@@ -625,10 +692,7 @@ class _RecentLeadsCard extends StatelessWidget {
 }
 
 class _TestDrivesCard extends StatelessWidget {
-  const _TestDrivesCard({
-    required this.drives,
-    required this.onViewAll,
-  });
+  const _TestDrivesCard({required this.drives, required this.onViewAll});
 
   final List<TestDrive> drives;
   final VoidCallback onViewAll;
@@ -642,14 +706,18 @@ class _TestDrivesCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 2,
               children: [
                 Text(
                   'Test Drives',
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w800),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-                const Spacer(),
                 TextButton(onPressed: onViewAll, child: const Text('View All')),
               ],
             ),
@@ -670,24 +738,31 @@ class _TestDrivesCard extends StatelessWidget {
                       color: AppColors.of(context).badgeOrangeBg,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Icon(Icons.route_outlined,
-                        color: AppColors.of(context).badgeOrangeText, size: 20),
+                    child: Icon(
+                      Icons.route_outlined,
+                      color: AppColors.of(context).badgeOrangeText,
+                      size: 20,
+                    ),
                   ),
                   title: Text(
                     td.vehicleTitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   subtitle: Text(
                     '${td.salesmanName} • out ${formatTime(td.timeOut)}',
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: AppColors.of(context).textSecondary),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: AppColors.of(context).textSecondary,
+                    ),
                   ),
                   trailing: Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 3),
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.of(context).badgeOrangeBg,
                       borderRadius: BorderRadius.circular(999),
@@ -708,4 +783,18 @@ class _TestDrivesCard extends StatelessWidget {
       ),
     );
   }
+}
+
+String _budgetLabel(Lead lead) {
+  if (lead.budgetMin != null && lead.budgetMax != null) {
+    return 'Budget: ${formatPrice(lead.budgetMin!)} – '
+        '${formatPrice(lead.budgetMax!)}';
+  }
+  if (lead.budgetMin != null) {
+    return 'Budget: From ${formatPrice(lead.budgetMin!)}';
+  }
+  if (lead.budgetMax != null) {
+    return 'Budget: Up to ${formatPrice(lead.budgetMax!)}';
+  }
+  return '';
 }

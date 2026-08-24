@@ -1,8 +1,8 @@
 /**
- * AF Cars - Cloud backend (Firebase Functions).
+ * ALF Cars - Cloud backend (Firebase Functions).
  *
- * Current stage: local-first app (Hive) with a sync placeholder. This
- * skeleton wires the backend so Phase 2 sync can push/pull Firestore.
+ * Local-first app (Hive) that pushes/pulls Firestore for multi-device sync.
+ * This backend handles admin claims and smart-match alerts.
  */
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { onDocumentCreated } = require("firebase-functions/v2/firestore");
@@ -17,26 +17,35 @@ initializeApp();
  */
 exports.hello = onCall(() => ({
   service: "af-cars-backend",
-  message: "AF Cars backend is live.",
+  message: "ALF Cars backend is live.",
   timestamp: Date.now(),
 }));
 
 /**
  * Grants the admin custom claim on first sign-in.
- * Call from the app after PIN unlock: httpsCallable("claimAdmin")
+ * The app sends the registered admin phone number; the claim is only
+ * granted when it matches the phone stored in /settings/app.
  */
 exports.claimAdmin = onCall(async (request) => {
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError("unauthenticated", "Sign in first.");
 
-  // TODO: verify against the admin phone number stored in /settings.
+  const phone = String(request.data?.phone || "").trim();
+  if (!phone) throw new HttpsError("invalid-argument", "Phone number required.");
+
+  const settingsSnap = await getFirestore().collection("settings").doc("app").get();
+  const adminPhone = String(settingsSnap.data()?.adminPhone || "").trim();
+  if (adminPhone !== phone) {
+    throw new HttpsError("permission-denied", "Phone is not the registered admin.");
+  }
+
   await getAuth().setCustomUserClaims(uid, { admin: true });
   return { ok: true };
 });
 
 /**
  * Saves a vehicle to Firestore after it is created locally.
- * Enables multi-device live sync in Phase 2.
+ * Enables multi-device live sync.
  */
 exports.onVehicleCreated = onDocumentCreated(
   "vehicles/{vehicleId}",

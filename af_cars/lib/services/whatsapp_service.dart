@@ -17,7 +17,7 @@ class WhatsAppService {
       '',
       'Condition: ${vehicle.condition.isEmpty ? 'Excellent, fully inspected.' : vehicle.condition}',
       '',
-      '📍 ${showroomName ?? 'AF Cars Showroom'} — ${vehicle.showroomLocation}',
+      '📍 ${showroomName ?? 'ALF Cars Showroom'} — ${vehicle.showroomLocation}',
       'Message us to schedule a test drive or get more details!',
     ].join('\n');
   }
@@ -37,7 +37,7 @@ class WhatsAppService {
     return [
       'Hi ${lead.customerName},',
       '',
-      'Thank you for reaching out to AF Cars about: *${lead.vehicleOfInterest}*.',
+      'Thank you for reaching out to ALF Cars about: *${lead.vehicleOfInterest}*.',
       '',
       'We will get back to you shortly with matching options. Feel free to reply here anytime!',
     ].join('\n');

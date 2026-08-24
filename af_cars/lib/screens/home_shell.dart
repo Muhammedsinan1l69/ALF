@@ -36,6 +36,75 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
+  /// Opens the overflow menu used by phones and tablets so Alerts, Reports,
+  /// Settings and Admin stay reachable without a desktop sidebar.
+  void _openMoreSheet(BuildContext context, AppState state) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(
+                'More',
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+            ),
+            _MoreSheetTile(
+              icon: Icons.notifications_outlined,
+              label: 'Alerts',
+              badge: state.matchAlerts.length,
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _selectTab(3);
+              },
+            ),
+            _MoreSheetTile(
+              icon: Icons.bar_chart_outlined,
+              label: 'Reports',
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _selectTab(4);
+              },
+            ),
+            _MoreSheetTile(
+              icon: Icons.settings_outlined,
+              label: 'Settings',
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _selectTab(5);
+              },
+            ),
+            _MoreSheetTile(
+              icon: Icons.admin_panel_settings_outlined,
+              label: 'Admin',
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _selectTab(6);
+              },
+            ),
+            const Divider(height: 1),
+            _MoreSheetTile(
+              icon: Icons.logout,
+              label: 'Logout',
+              destructive: true,
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _logout();
+              },
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
@@ -77,9 +146,14 @@ class _HomeShellState extends State<HomeShell> {
           body: IndexedStack(index: _index, children: screens),
           bottomNavigationBar: NavigationBar(
             selectedIndex: _index <= 2 ? _index : 3,
-            onDestinationSelected: (i) =>
-                setState(() => _index = i == 3 ? 6 : i),
-            destinations: const [
+            onDestinationSelected: (i) {
+              if (i == 3) {
+                _openMoreSheet(context, state);
+                return;
+              }
+              setState(() => _index = i);
+            },
+            destinations: [
               NavigationDestination(
                 icon: Icon(Icons.dashboard_outlined),
                 selectedIcon: Icon(Icons.dashboard),
@@ -96,9 +170,17 @@ class _HomeShellState extends State<HomeShell> {
                 label: 'Leads',
               ),
               NavigationDestination(
-                icon: Icon(Icons.lock_outline),
-                selectedIcon: Icon(Icons.admin_panel_settings),
-                label: 'Admin',
+                icon: Badge(
+                  isLabelVisible: alertCount > 0,
+                  label: Text('$alertCount'),
+                  child: const Icon(Icons.menu),
+                ),
+                selectedIcon: Badge(
+                  isLabelVisible: alertCount > 0,
+                  label: Text('$alertCount'),
+                  child: const Icon(Icons.menu),
+                ),
+                label: 'More',
               ),
             ],
           ),
@@ -126,8 +208,10 @@ class _HomeShellState extends State<HomeShell> {
           child: _MatchPopupDialog(
             alert: popup,
             onContact: () async {
-              final ok = await WhatsAppService.shareLead(popup.lead,
-                  vehicle: popup.vehicle);
+              final ok = await WhatsAppService.shareLead(
+                popup.lead,
+                vehicle: popup.vehicle,
+              );
               if (!ok && dialogContext.mounted) {
                 ScaffoldMessenger.of(dialogContext).showSnackBar(
                   const SnackBar(
@@ -144,6 +228,58 @@ class _HomeShellState extends State<HomeShell> {
         ),
       );
     });
+  }
+}
+
+class _MoreSheetTile extends StatelessWidget {
+  const _MoreSheetTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.badge = 0,
+    this.destructive = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final int badge;
+  final bool destructive;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return ListTile(
+      leading: Icon(
+        icon,
+        color: destructive ? colors.badgeRedText : colors.textPrimary,
+      ),
+      title: Text(
+        label,
+        style: TextStyle(
+          fontWeight: FontWeight.w600,
+          color: destructive ? colors.badgeRedText : colors.textPrimary,
+        ),
+      ),
+      trailing: badge > 0
+          ? Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: colors.primary,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                '$badge',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            )
+          : null,
+      onTap: onTap,
+    );
   }
 }
 
@@ -238,11 +374,16 @@ class _Sidebar extends StatelessWidget {
                   onTap: onLogout,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 11),
+                      horizontal: 12,
+                      vertical: 11,
+                    ),
                     child: Row(
                       children: [
-                        Icon(Icons.logout,
-                            size: 20, color: colors.primaryHover),
+                        Icon(
+                          Icons.logout,
+                          size: 20,
+                          color: colors.primaryHover,
+                        ),
                         const SizedBox(width: 12),
                         Text(
                           'Logout',
@@ -290,7 +431,11 @@ class _MatchPopupDialog extends StatelessWidget {
           shape: BoxShape.circle,
           border: Border.all(color: colors.primary, width: 1.5),
         ),
-        child: Icon(Icons.notifications_active, color: colors.primary, size: 28),
+        child: Icon(
+          Icons.notifications_active,
+          color: colors.primary,
+          size: 28,
+        ),
       ),
       title: const Text(
         'New Vehicle Match!',
@@ -317,10 +462,18 @@ class _MatchPopupDialog extends StatelessWidget {
             ),
             child: Column(
               children: [
-                _line(context, Icons.person_outline, lead.customerName.isEmpty
-                    ? 'Walk-in customer'
-                    : lead.customerName),
-                _line(context, Icons.directions_car_outlined, alert.vehicle.title),
+                _line(
+                  context,
+                  Icons.person_outline,
+                  lead.customerName.isEmpty
+                      ? 'Walk-in customer'
+                      : lead.customerName,
+                ),
+                _line(
+                  context,
+                  Icons.directions_car_outlined,
+                  alert.vehicle.title,
+                ),
                 if (lead.phone.isNotEmpty)
                   _line(context, Icons.phone_outlined, lead.phone),
                 if (lead.vehicleOfInterest.isNotEmpty)
@@ -331,8 +484,10 @@ class _MatchPopupDialog extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             'This popup stays until you minimise it.',
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: colors.textSecondary, fontSize: 11.5),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.textSecondary,
+              fontSize: 11.5,
+            ),
           ),
         ],
       ),
@@ -344,7 +499,9 @@ class _MatchPopupDialog extends StatelessWidget {
         ),
         FilledButton.icon(
           onPressed: onContact,
-          style: FilledButton.styleFrom(backgroundColor: const Color(0xFF25D366)),
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFF25D366),
+          ),
           icon: const WhatsAppIcon(size: 18),
           label: const Text('Contact on WhatsApp'),
         ),
@@ -417,7 +574,7 @@ class _BrandPanel extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'AF CARS',
+                  'ALF CARS',
                   style: TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w900,
@@ -504,9 +661,7 @@ class _NavItem extends StatelessWidget {
                 Icon(
                   active ? activeIcon : icon,
                   size: 20,
-                  color: active
-                      ? colors.primaryHover
-                      : colors.textSecondary,
+                  color: active ? colors.primaryHover : colors.textSecondary,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -515,16 +670,16 @@ class _NavItem extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: active ? FontWeight.w800 : FontWeight.w500,
-                      color: active
-                          ? colors.primaryHover
-                          : colors.textPrimary,
+                      color: active ? colors.primaryHover : colors.textPrimary,
                     ),
                   ),
                 ),
                 if (alertCount > 0)
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: colors.primary,
                       borderRadius: BorderRadius.circular(999),

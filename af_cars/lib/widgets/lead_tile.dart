@@ -75,6 +75,18 @@ class LeadTile extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
+                  if (lead.hasBudget) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      'Budget: ${_budgetLabel(lead)}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.of(context).primaryHover,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                   const SizedBox(height: 4),
                   Text(
                     '${lead.referralSource.label} • ${timeAgo(lead.createdAt)}',
@@ -150,5 +162,14 @@ class LeadTile extends StatelessWidget {
         style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w700),
       ),
     );
+  }
+
+  String _budgetLabel(Lead lead) {
+    if (lead.budgetMin != null && lead.budgetMax != null) {
+      return '${formatPrice(lead.budgetMin!)} – ${formatPrice(lead.budgetMax!)}';
+    }
+    if (lead.budgetMin != null) return 'From ${formatPrice(lead.budgetMin!)}';
+    if (lead.budgetMax != null) return 'Up to ${formatPrice(lead.budgetMax!)}';
+    return '';
   }
 }
