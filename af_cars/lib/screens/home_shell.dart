@@ -5,6 +5,7 @@ import '../core/theme/app_theme.dart';
 import '../services/whatsapp_service.dart';
 import '../state/app_state.dart';
 import '../widgets/whatsapp_icon.dart';
+import '../widgets/whatsapp_share_sheet.dart';
 import 'admin/admin_dashboard_screen.dart';
 import 'admin/admin_pin_screen.dart';
 import 'alerts_screen.dart';
@@ -208,17 +209,25 @@ class _HomeShellState extends State<HomeShell> {
           child: _MatchPopupDialog(
             alert: popup,
             onContact: () async {
-              final ok = await WhatsAppService.shareLead(
-                popup.lead,
-                vehicle: popup.vehicle,
+              final vehicle = popup.vehicle;
+              final photo = vehicle.photos.firstOrNull;
+              final photoUrl = (photo?.startsWith('http') ?? false)
+                  ? photo
+                  : null;
+              await showWhatsAppShareFlow(
+                dialogContext,
+                phone: popup.lead.phone,
+                message: WhatsAppService.leadMessage(
+                  popup.lead,
+                  vehicle: vehicle,
+                  showroomName:
+                      context.read<AppState>().settings.showroomName,
+                ),
+                photoPath: photo,
+                photoUrl: photoUrl,
+                title:
+                    'Contact ${popup.lead.customerName.isEmpty ? 'customer' : popup.lead.customerName}',
               );
-              if (!ok && dialogContext.mounted) {
-                ScaffoldMessenger.of(dialogContext).showSnackBar(
-                  const SnackBar(
-                    content: Text('WhatsApp is not available on this device.'),
-                  ),
-                );
-              }
             },
             onMinimise: () {
               Navigator.of(dialogContext).pop();

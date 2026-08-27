@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
+import '../services/photo_upload_service.dart';
 import '../services/sync_service.dart';
 import '../state/app_state.dart';
 
@@ -86,10 +87,8 @@ class SettingsScreen extends StatelessWidget {
               children: [
                 ListTile(
                   leading: const Icon(Icons.phone),
-                  title: const Text('Admin phone (OTP recovery)'),
-                  subtitle: Text(
-                    state.settings.adminPhone ?? 'Not set — required for PIN reset',
-                  ),
+                  title: const Text('Admin phone'),
+                  subtitle: Text(state.settings.adminPhone ?? 'Not set'),
                   trailing: const Icon(Icons.edit_outlined),
                   onTap: () => _editPhone(context, state),
                 ),
@@ -311,6 +310,8 @@ class _CloudSyncCard extends StatelessWidget {
                 ),
               ),
             ],
+            const SizedBox(height: 8),
+            const _PhotoStorageHealth(),
             const SizedBox(height: 10),
             Row(
               children: [
@@ -341,6 +342,69 @@ class _CloudSyncCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _PhotoStorageHealth extends StatefulWidget {
+  const _PhotoStorageHealth();
+
+  @override
+  State<_PhotoStorageHealth> createState() => _PhotoStorageHealthState();
+}
+
+class _PhotoStorageHealthState extends State<_PhotoStorageHealth> {
+  late Future<String> _health;
+
+  @override
+  void initState() {
+    super.initState();
+    _health = PhotoUploadService.describeStorageHealth();
+  }
+
+  void _refresh() {
+    setState(() {
+      _health = PhotoUploadService.describeStorageHealth();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return FutureBuilder<String>(
+      future: _health,
+      builder: (context, snapshot) {
+        final label = switch (snapshot) {
+          AsyncSnapshot(hasData: true, data: final data) => data!,
+          AsyncSnapshot(hasError: true) => 'Storage check failed',
+          _ => 'Checking photo storage…',
+        };
+        final (icon, color) = label.contains('failed') ||
+                label.contains('Missing') ||
+                label.contains('not configured')
+            ? (Icons.error_outline, colors.badgeRedText)
+            : (Icons.photo_library_outlined, colors.badgeGreenText);
+        return Row(
+          children: [
+            Icon(icon, size: 15, color: color),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                'Photos: $label',
+                style: TextStyle(color: colors.textSecondary, fontSize: 12),
+              ),
+            ),
+            InkWell(
+              onTap: _refresh,
+              child: Icon(
+                Icons.refresh,
+                size: 15,
+                color: colors.textSecondary,
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

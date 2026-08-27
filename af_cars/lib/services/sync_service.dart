@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -12,6 +13,7 @@ import '../data/repositories/lead_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../data/repositories/test_drive_repository.dart';
 import '../data/repositories/vehicle_repository.dart';
+import 'photo_upload_service.dart';
 
 enum SyncConnectionStatus { localOnly, connecting, connected, error }
 
@@ -286,11 +288,29 @@ class SupabaseSyncService implements SyncService {
 
       // 2) Upsert dirty local rows.
       for (final vehicle in vehicles.getAll().where((v) => v.isDirty)) {
-        final clean = vehicle..isDirty = false;
+        // Upload any photos that are still local files to Supabase Storage
+        // first, then store the public URLs in the row so every device can
+        // see them. Indexes that fail keep their local path and the vehicle
+        // stays dirty so the upload retries on the next sync.
+        final localPhotoPaths = List<String>.of(vehicle.photos);
+        final uploadedPhotos = await PhotoUploadService.ensureUploaded(
+          vehicleId: vehicle.id,
+          localPhotos: vehicle.photos,
+          existingUrls: vehicle.photos,
+        );
+        final stillLocal = uploadedPhotos.any(
+          (p) => p.isNotEmpty && !p.startsWith('http') && File(p).existsSync(),
+        );
+        final clean = vehicle..isDirty = stillLocal;
+        if (uploadedPhotos.isNotEmpty) clean.photos = uploadedPhotos;
         await client.from('vehicles').upsert(
               _toDbMap(clean.toMap()),
               onConflict: 'id',
             );
+        // Restore the compressed local copies on this device so the inventory
+        // renders instantly and works offline. The cloud row keeps the public
+        // URLs, which is what every other device uses.
+        if (uploadedPhotos.isNotEmpty) clean.photos = localPhotoPaths;
         await vehicles.save(clean);
       }
       for (final lead in leads.getAll().where((l) => l.isDirty)) {
@@ -449,7 +469,26 @@ class SupabaseSyncService implements SyncService {
     final repo = _vehicles;
     if (repo == null) return;
     final vehicle = Vehicle.fromMap(data)..isDirty = false;
+    _keepLocalPhotoCopies(repo, vehicle);
     await repo.save(vehicle);
+  }
+
+  /// After a photo is uploaded, the cloud row stores the public URL while the
+  /// uploading device still has the compressed local copy. Keep the local
+  /// path in the device's own copy so inventory renders instantly (and works
+  /// offline); other devices use the cloud URL.
+  void _keepLocalPhotoCopies(VehicleRepository repo, Vehicle vehicle) {
+    final local = repo.getById(vehicle.id);
+    if (local == null || local.photos.length != vehicle.photos.length) return;
+    for (var i = 0; i < vehicle.photos.length; i++) {
+      final remote = vehicle.photos[i];
+      if (!remote.startsWith('http')) continue;
+      final localPath = local.photos[i];
+      if (localPath.isEmpty || localPath.startsWith('http')) continue;
+      if (File(localPath).existsSync()) {
+        vehicle.photos[i] = localPath;
+      }
+    }
   }
 
   Future<void> _applyLead(Map<String, dynamic> data) async {

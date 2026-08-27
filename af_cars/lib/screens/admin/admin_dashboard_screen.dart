@@ -152,10 +152,8 @@ class AdminDashboardScreen extends StatelessWidget {
         children: [
           ListTile(
             leading: const Icon(Icons.phone),
-            title: const Text('Admin phone (OTP recovery)'),
-            subtitle: Text(
-              state.settings.adminPhone ?? 'Not set — required for PIN reset',
-            ),
+            title: const Text('Admin phone'),
+            subtitle: Text(state.settings.adminPhone ?? 'Not set'),
             trailing: const Icon(Icons.edit_outlined),
             onTap: () => _editPhone(context, state),
           ),

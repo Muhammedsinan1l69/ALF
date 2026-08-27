@@ -10,6 +10,7 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/status_badge.dart';
 import '../../widgets/vehicle_photo.dart';
 import '../../widgets/whatsapp_icon.dart';
+import '../../widgets/whatsapp_share_sheet.dart';
 import '../test_drives/test_drive_log_in_screen.dart';
 import '../test_drives/test_drive_log_out_screen.dart';
 import 'add_vehicle_screen.dart';
@@ -674,18 +675,21 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                 return;
               }
               Navigator.of(dialogContext).pop();
-              final ok = await WhatsAppService.shareVehicle(
-                phone,
-                vehicle,
-                showroomName: state.settings.showroomName,
+              final photo = vehicle.photos.firstOrNull;
+              final photoUrl = (photo?.startsWith('http') ?? false)
+                  ? photo
+                  : null;
+              await showWhatsAppShareFlow(
+                context,
+                phone: phone,
+                message: WhatsAppService.vehicleMessage(
+                  vehicle,
+                  showroomName: state.settings.showroomName,
+                ),
+                photoPath: photo,
+                photoUrl: photoUrl,
+                title: 'Share ${vehicle.title}',
               );
-              if (!ok && context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('WhatsApp is not available on this device.'),
-                  ),
-                );
-              }
             },
             child: const Text('Share'),
           ),

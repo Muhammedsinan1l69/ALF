@@ -38,7 +38,7 @@
    indicator.
 5. **Admin PIN** — logo, 6-digit box input, custom 1-9/0/backspace/check
    keypad, Forgot PIN link.
-6. **Reset PIN (3 steps)** — phone → OTP boxes with 45s resend timer → new PIN
+6. **Reset PIN (2 steps)** — master reset PIN (`557565`) → new PIN
    + confirm (masked).
 7. **Leads** — search, filter sheet, lead cards; **Lead details** with info
    card and status advance button (Mark as Contacted / Converted / Close).

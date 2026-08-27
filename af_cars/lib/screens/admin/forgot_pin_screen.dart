@@ -1,70 +1,40 @@
-import 'dart:async';
-import 'dart:math';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
-import '../../core/utils/formatters.dart';
 import '../../state/app_state.dart';
 import '../../widgets/code_input.dart';
 
+/// Admin PIN recovery. Instead of an SMS OTP, the admin enters the master
+/// reset PIN (delivered with the installation) and then chooses a new
+/// 6-digit admin PIN. The master reset PIN is different from both the
+/// one-time app access PIN and the daily admin PIN.
 class ForgotPinScreen extends StatefulWidget {
   const ForgotPinScreen({super.key});
+
+  /// Master reset PIN that authorises resetting the admin dashboard PIN.
+  static const String masterResetPin = '557565';
 
   @override
   State<ForgotPinScreen> createState() => _ForgotPinScreenState();
 }
 
 class _ForgotPinScreenState extends State<ForgotPinScreen> {
-  static const int _resendSeconds = 45;
-
-  final _phoneController = TextEditingController();
   final _pinController = TextEditingController();
   final _confirmController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
 
   int _step = 1;
-  String _otp = '';
-  String? _demoOtp;
-  int _secondsLeft = _resendSeconds;
-  Timer? _timer;
-  bool _busy = false;
-  bool _resendReady = false;
+  String _resetPin = '';
   String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _phoneController.text = context.read<AppState>().settings.adminPhone ?? '';
-  }
+  bool _busy = false;
 
   @override
   void dispose() {
-    _timer?.cancel();
-    _phoneController.dispose();
     _pinController.dispose();
     _confirmController.dispose();
     super.dispose();
-  }
-
-  void _startCountdown() {
-    _timer?.cancel();
-    setState(() {
-      _secondsLeft = _resendSeconds;
-      _resendReady = false;
-    });
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) return;
-      setState(() {
-        _secondsLeft--;
-        if (_secondsLeft <= 0) {
-          _resendReady = true;
-          timer.cancel();
-        }
-      });
-    });
   }
 
   @override
@@ -85,7 +55,7 @@ class _ForgotPinScreenState extends State<ForgotPinScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      'Step $_step of 3',
+                      'Step $_step of 2',
                       style: TextStyle(
                         color: AppColors.of(context).primaryHover,
                         fontWeight: FontWeight.w800,
@@ -96,16 +66,15 @@ class _ForgotPinScreenState extends State<ForgotPinScreen> {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(999),
                       child: LinearProgressIndicator(
-                        value: _step / 3,
+                        value: _step / 2,
                         minHeight: 5,
                         backgroundColor: const Color(0xFFE5E7EB),
                         color: AppColors.of(context).primary,
                       ),
                     ),
                     const SizedBox(height: 18),
-                    if (_step == 1) _stepPhone(),
-                    if (_step == 2) _stepOtp(theme),
-                    if (_step == 3) _stepNewPin(theme),
+                    if (_step == 1) _stepResetPin(theme),
+                    if (_step == 2) _stepNewPin(theme),
                   ],
                 ),
               ),
@@ -116,112 +85,50 @@ class _ForgotPinScreenState extends State<ForgotPinScreen> {
     );
   }
 
-  Widget _stepPhone() {
-    final theme = Theme.of(context);
+  Widget _stepResetPin(ThemeData theme) {
+    final colors = AppColors.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Enter Admin Phone Number',
+          'Enter Admin Reset PIN',
           style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 6),
         Text(
-                      'We will send a 6-digit OTP to your registered phone number.',
-          style: TextStyle(color: AppColors.of(context).textSecondary, fontSize: 13),
+          'Enter the master reset PIN you received with the installation. '
+          'It lets you set a new admin dashboard PIN.',
+          style: TextStyle(color: colors.textSecondary, fontSize: 13),
         ),
         const SizedBox(height: 16),
-        TextFormField(
-          controller: _phoneController,
-          keyboardType: TextInputType.phone,
-          decoration: const InputDecoration(
-            labelText: 'Phone Number',
-            prefixText: '+91 ',
-            prefixIcon: Icon(Icons.phone),
-          ),
-          validator: (v) => isPhoneValid(v ?? '') ? null : 'Enter a valid number.',
-        ),
-        const SizedBox(height: 16),
-        FilledButton.icon(
-          onPressed: _busy ? null : _sendOtp,
-          icon: const Icon(Icons.sms_outlined),
-          label: const Text('Send OTP'),
-        ),
-      ],
-    );
-  }
-
-  Widget _stepOtp(ThemeData theme) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          'Enter OTP',
-          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'Enter the 6-digit OTP sent to +91 ${_phoneController.text}',
-          style: TextStyle(color: AppColors.of(context).textSecondary, fontSize: 13),
-        ),
-        const SizedBox(height: 18),
-        CodeBoxes(code: _otp),
-        const SizedBox(height: 14),
-        if (_demoOtp != null)
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: AppColors.of(context).primaryLight,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.of(context).primary.withValues(alpha: 0.35)),
-            ),
-            child: Text(
-              'Demo mode: OTP is $_demoOtp. '
-              'SMS delivery arrives in Phase 3.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.of(context).primaryHover,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        const SizedBox(height: 12),
-        if (_error != null)
+        CodeBoxes(code: _resetPin, length: ForgotPinScreen.masterResetPin.length),
+        if (_error != null) ...[
+          const SizedBox(height: 12),
           Text(
             _error!,
             textAlign: TextAlign.center,
             style: const TextStyle(color: Colors.red, fontSize: 13),
           ),
-        const SizedBox(height: 8),
-        Center(
-          child: _resendReady
-              ? TextButton(
-                  onPressed: _sendOtp,
-                  child: const Text('Resend OTP'),
-                )
-              : Text(
-                  'Resend OTP in 00:${_secondsLeft.toString().padLeft(2, '0')}',
-                  style: TextStyle(
-                    color: AppColors.of(context).textSecondary,
-                    fontSize: 13,
-                  ),
-                ),
-        ),
-        const SizedBox(height: 8),
+        ],
+        const SizedBox(height: 16),
         NumberKeypad(
-          onDigit: (d) {
-            if (_otp.length >= 6) return;
+          onDigit: (digit) {
+            if (_resetPin.length >= ForgotPinScreen.masterResetPin.length) {
+              return;
+            }
             setState(() {
-              _otp += d;
+              _resetPin += digit;
               _error = null;
             });
           },
           onBackspace: () => setState(() {
-            _otp = _otp.isEmpty ? '' : _otp.substring(0, _otp.length - 1);
+            _resetPin = _resetPin.isEmpty
+                ? ''
+                : _resetPin.substring(0, _resetPin.length - 1);
           }),
-          onCheck: _verifyOtp,
-          checkEnabled: _otp.length == 6,
+          onCheck: _verifyResetPin,
+          checkEnabled:
+              _resetPin.length == ForgotPinScreen.masterResetPin.length,
         ),
       ],
     );
@@ -235,13 +142,15 @@ class _ForgotPinScreenState extends State<ForgotPinScreen> {
         children: [
           Text(
             'Set New 6-Digit PIN',
-            style:
-                theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+            style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 6),
           Text(
-            'Choose a new PIN you will remember.',
-            style: TextStyle(color: AppColors.of(context).textSecondary, fontSize: 13),
+            'Choose a new admin dashboard PIN you will remember.',
+            style: TextStyle(
+              color: AppColors.of(context).textSecondary,
+              fontSize: 13,
+            ),
           ),
           const SizedBox(height: 16),
           TextFormField(
@@ -287,42 +196,20 @@ class _ForgotPinScreenState extends State<ForgotPinScreen> {
     );
   }
 
-  Future<void> _sendOtp() async {
-    if (_step == 1 && !isPhoneValid(_phoneController.text)) {
-      setState(() => _error = 'Enter a valid phone number first.');
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    final state = context.read<AppState>();
-    await state.settings.setAdminPhone(_phoneController.text.trim());
-    await state.syncService.pushPending();
-    await Future<void>.delayed(const Duration(milliseconds: 600));
-    final random = Random.secure();
-    final otp = List.generate(6, (_) => random.nextInt(10)).join();
-    if (!mounted) return;
-    setState(() {
-      _demoOtp = otp;
-      _otp = '';
-      _step = 2;
-      _busy = false;
-    });
-    _startCountdown();
-  }
-
-  void _verifyOtp() {
-    if (_otp.length != 6) return;
-    if (_otp != _demoOtp) {
+  void _verifyResetPin() {
+    if (_resetPin.length != ForgotPinScreen.masterResetPin.length) return;
+    if (_resetPin != ForgotPinScreen.masterResetPin) {
       setState(() {
-        _error = 'Incorrect OTP. Please try again.';
-        _otp = '';
+        _error = 'Incorrect reset PIN. Please try again.';
+        _resetPin = '';
       });
       return;
     }
-    _timer?.cancel();
-    setState(() => _step = 3);
+    setState(() {
+      _error = null;
+      _resetPin = '';
+      _step = 2;
+    });
   }
 
   Future<void> _updatePin() async {

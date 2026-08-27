@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
@@ -57,7 +59,10 @@ class _VehicleCardViewState extends State<VehicleCardView> {
               children: [
                 AspectRatio(
                   aspectRatio: 16 / 10,
-                  child: VehiclePhoto(url: widget.vehicle.photos.firstOrNull),
+                  child: VehiclePhoto(
+                    path: widget.vehicle.photos.firstOrNull,
+                    url: _photoUrl(widget.vehicle.photos.firstOrNull),
+                  ),
                 ),
                 Positioned(
                   top: 8,
@@ -180,7 +185,10 @@ class _VehicleListTileState extends State<VehicleListTile> {
                 child: SizedBox(
                   width: 104,
                   height: 76,
-                  child: VehiclePhoto(url: widget.vehicle.photos.firstOrNull),
+                  child: VehiclePhoto(
+                    path: widget.vehicle.photos.firstOrNull,
+                    url: _photoUrl(widget.vehicle.photos.firstOrNull),
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -313,18 +321,35 @@ class _FavoriteButton extends StatelessWidget {
   }
 }
 
-/// Network image with graceful loading/error fallbacks.
-class VehiclePhoto extends StatelessWidget {
-  const VehiclePhoto({super.key, this.url});
+String? _photoUrl(String? photo) =>
+    (photo?.startsWith('http') ?? false) ? photo : null;
 
+/// Vehicle photo with graceful loading/error fallbacks. Renders the local
+/// compressed copy when present and the cloud URL otherwise.
+class VehiclePhoto extends StatelessWidget {
+  const VehiclePhoto({super.key, this.path, this.url});
+
+  final String? path;
   final String? url;
 
   @override
   Widget build(BuildContext context) {
+    final path = this.path;
     final url = this.url;
-    if (url == null || url.isEmpty) return const _PhotoPlaceholder();
+    final localPath = path?.trim() ?? '';
+    if (localPath.isNotEmpty &&
+        !localPath.startsWith('http') &&
+        File(localPath).existsSync()) {
+      return Image.file(
+        File(localPath),
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => const _PhotoPlaceholder(),
+      );
+    }
+    final remote = url?.trim();
+    if (remote == null || remote.isEmpty) return const _PhotoPlaceholder();
     return Image.network(
-      url,
+      remote,
       fit: BoxFit.cover,
       loadingBuilder: (context, child, progress) {
         if (progress == null) return child;
