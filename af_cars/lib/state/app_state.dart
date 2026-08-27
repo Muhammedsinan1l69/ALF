@@ -6,6 +6,7 @@ import '../data/db/app_database.dart';
 import '../data/models/lead.dart';
 import '../data/models/test_drive.dart';
 import '../data/models/vehicle.dart';
+import '../data/repositories/deletion_repository.dart';
 import '../data/repositories/lead_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../data/repositories/test_drive_repository.dart';
@@ -32,7 +33,8 @@ class AppState extends ChangeNotifier {
   })  : settings = SettingsRepository(db.settings),
         _vehiclesRepo = VehicleRepository(db.vehicles),
         _leadsRepo = LeadRepository(db.leads),
-        _testDrivesRepo = TestDriveRepository(db.testDrives);
+        _testDrivesRepo = TestDriveRepository(db.testDrives),
+        _deletionsRepo = DeletionRepository(db.deletions);
 
   final SyncService syncService;
 
@@ -40,6 +42,7 @@ class AppState extends ChangeNotifier {
   final VehicleRepository _vehiclesRepo;
   final LeadRepository _leadsRepo;
   final TestDriveRepository _testDrivesRepo;
+  final DeletionRepository _deletionsRepo;
 
   List<Vehicle> _vehicles = [];
   List<Lead> _leads = [];
@@ -108,13 +111,14 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Connects cloud sync (Firebase when configured, otherwise local-only).
+  /// Connects cloud sync (Supabase when configured, otherwise local-only).
   Future<void> startSync() async {
     await syncService.start(
       vehicles: _vehiclesRepo,
       leads: _leadsRepo,
       testDrives: _testDrivesRepo,
       settings: settings,
+      deletions: _deletionsRepo,
       onDataChanged: _reloadFromDisk,
       onStatusChanged: (status) {
         _syncStatus = status;
@@ -193,8 +197,9 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void deleteVehicle(String id) {
+  Future<void> deleteVehicle(String id) async {
     _vehicles.removeWhere((v) => v.id == id);
+    await _deletionsRepo.add('vehicles:$id');
     _schedule(_vehiclesRepo.delete(id));
     syncService.pushPending();
     notifyListeners();
@@ -235,8 +240,9 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void deleteLead(String leadId) {
+  Future<void> deleteLead(String leadId) async {
     _leads.removeWhere((l) => l.id == leadId);
+    await _deletionsRepo.add('leads:$leadId');
     _schedule(_leadsRepo.delete(leadId));
     syncService.pushPending();
     notifyListeners();

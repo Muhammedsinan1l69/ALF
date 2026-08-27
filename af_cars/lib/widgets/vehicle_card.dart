@@ -1,10 +1,9 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 
 import '../core/utils/formatters.dart';
 import '../data/models/vehicle.dart';
 import 'status_badge.dart';
+import 'vehicle_photo.dart';
 
 class VehicleCard extends StatelessWidget {
   const VehicleCard({super.key, required this.vehicle, this.onTap});
@@ -76,15 +75,6 @@ class VehicleCard extends StatelessWidget {
         ),
       );
     }
-    return Image.file(
-      File(vehicle.photos.first),
-      fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => Container(
-        color: const Color(0xFFE4E8F0),
-        child: const Center(
-          child: Icon(Icons.directions_car, size: 48, color: Color(0xFF9AA3B2)),
-        ),
-      ),
-    );
+    return VehiclePhoto(path: vehicle.photos.first, fit: BoxFit.cover);
   }
 }

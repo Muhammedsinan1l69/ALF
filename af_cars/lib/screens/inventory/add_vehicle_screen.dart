@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -8,6 +6,7 @@ import '../../core/theme/app_theme.dart';
 import '../../data/models/vehicle.dart';
 import '../../services/photo_service.dart';
 import '../../state/app_state.dart';
+import '../../widgets/vehicle_photo.dart';
 
 class AddVehicleScreen extends StatefulWidget {
   const AddVehicleScreen({super.key, this.initialVehicle});
@@ -455,13 +454,9 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(12),
-          child: Image.file(
-            File(path),
+          child: VehiclePhoto(
+            path: path,
             fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => Container(
-              color: const Color(0xFFEFF1F5),
-              child: const Icon(Icons.broken_image_outlined),
-            ),
           ),
         ),
         Positioned(

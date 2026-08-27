@@ -58,7 +58,7 @@ key.properties
 *.jks
 google-services.json
 
-# Backend / Firebase generated files
+# Backend / cloud generated files
 **/node_modules/
 .firebase/
 firebase-debug*.log

@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -10,6 +8,7 @@ import '../../services/whatsapp_service.dart';
 import '../../state/app_state.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/status_badge.dart';
+import '../../widgets/vehicle_photo.dart';
 import '../../widgets/whatsapp_icon.dart';
 import '../test_drives/test_drive_log_in_screen.dart';
 import '../test_drives/test_drive_log_out_screen.dart';
@@ -401,13 +400,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                         color: Color(0xFF9AA3B2),
                       ),
                     )
-                  : Image.file(
-                      File(current),
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) => const Center(
-                        child: Icon(Icons.broken_image_outlined, size: 48),
-                      ),
-                    ),
+                  : VehiclePhoto(path: current, fit: BoxFit.contain),
             ),
             if (photos.isNotEmpty) ...[
               const SizedBox(height: 10),
@@ -490,15 +483,11 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(8),
-          child: Image.file(
-            File(path),
+          child: VehiclePhoto(
+            path: path,
             width: 64,
             height: 64,
             fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => Container(
-              color: const Color(0xFFEFF1F5),
-              child: const Icon(Icons.broken_image_outlined),
-            ),
           ),
         ),
       ),

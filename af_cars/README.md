@@ -40,10 +40,10 @@ analytics.
 - **Add/Edit Vehicle wizard** — available to **salesmen and admins**, specs +
   ownership classification, up to 10 photos with **multi-select gallery**
   (pick several photos at once) or camera, reorder and delete.
-- **Cloud sync (Firebase)** — two-way Firestore sync for vehicles, leads,
+- **Cloud sync (Supabase)** — two-way PostgreSQL sync for vehicles, leads,
   test drives and app settings. The **admin phone number and hashed admin
-  PIN live in Firestore**, so every device uses the same phone + PIN. When
-  Firebase is not configured or the device is offline, the app stays fully
+  PIN live in Supabase**, so every device uses the same phone + PIN. When
+  Supabase is not configured or the device is offline, the app stays fully
   functional locally and syncs opportunistically.
 - **Brand experience** — animated splash with the ALF Cars logo, brand launcher
   icons, navy/red Material 3 theme.
@@ -57,18 +57,18 @@ analytics.
 | State | Provider (`ChangeNotifier`) |
 | Photos | `image_picker` + app-private documents directory |
 | WhatsApp | `url_launcher` deep links (`https://wa.me/…`) |
-| Cloud | Firebase Firestore + Auth (anonymous staff sessions) via `FirebaseSyncService` |
+| Cloud | Supabase PostgreSQL + Realtime + Storage + Auth (anonymous staff sessions) via `SupabaseSyncService` |
 
 ## Project layout
 
 ```
 lib/
-  core/            theme, formatters, id generation, firebase options
+  core/            theme, formatters, id generation, supabase options
   data/
     models/        Vehicle, Lead, TestDrive (+ enums)
     db/            AppDatabase — encrypted Hive boxes
     repositories/  persistence per entity + settings (PIN, phone, ack state)
-  services/        Firebase/local sync, WhatsApp share, smart matching, photos
+  services/        Supabase/local sync, WhatsApp share, smart matching, photos
   state/           AppState — single ChangeNotifier for the whole app
   screens/         splash, home shell, dashboard, inventory, leads,
                    test drives, admin (PIN/OTP/metrics/classified lists)
@@ -87,38 +87,39 @@ flutter run          # on a connected Android device/emulator
 Notes:
 
 - On first launch, the Admin tab asks you to create a 6-digit PIN. This is a
-  one-time setup stored locally (hashed). When Firebase is configured, the
-  PIN and admin phone are synced to `settings/app` so every device shares them.
-- Forgot PIN uses a **demo OTP** (shown on screen) until Firebase Phone
-  Authentication is enabled.
+  one-time setup stored locally (hashed). When Supabase is configured, the
+  PIN and admin phone are synced to the `settings` row (`id = 'app'`) so
+  every device shares them.
+- Forgot PIN uses a **demo OTP** (shown on screen) until SMS delivery is
+  enabled.
 - WhatsApp sharing requires WhatsApp to be installed on the device.
 - Build an APK with `flutter build apk --release` (debug: `--debug`).
 
-## Enabling Firebase sync
+## Enabling Supabase sync
 
-1. Create a Firebase project and register the Android app (package id
-   `com.afcars.af_cars`).
-2. Enable **Anonymous sign-in** in Firebase Auth, create a **Cloud Firestore**
-   database, and deploy the backend in `functions/`:
-   ```bash
-   cd functions && npm install && firebase deploy
-   ```
-3. Paste your Android API key / app id into
-   `lib/core/firebase/firebase_options.dart` (or run `flutterfire configure`
-   to generate it automatically).
-4. Deploy the security rules: `firebase deploy --only firestore:rules`.
+1. Create a Supabase project, then run the migration file
+   `supabase_schema.sql` (or `supabase_schema.txt`) in the SQL Editor. It
+   creates the `vehicles`, `leads`, `test_drives`, `settings` and `alerts`
+   tables, indexes, row-level security policies, the `vehicles` storage
+   bucket and the smart-match alert trigger.
+2. In Supabase Auth (Authentication -> Sign In / Up) enable **Anonymous
+   sign-ins** so every staff tablet gets an authenticated session.
+3. In Realtime, enable Realtime for `vehicles`, `leads`, `test_drives` and
+   `settings` (the migration script also does this via the publication).
+4. Copy the Project URL and anon/public key from Project Settings -> API into
+   `lib/core/supabase/supabase_options.dart`.
 
-The first device that sets a PIN/phone seeds `settings/app`; every later
+The first device that sets a PIN/phone seeds the `settings` row; every later
 device downloads it automatically. The Settings screen shows the live sync
 status and a manual **Sync Now** button.
 
 ## Roadmap
 
-1. **Done** — UI/UX, offline encrypted local schema, all core flows, Firebase
+1. **Done** — UI/UX, offline encrypted local schema, all core flows, Supabase
    two-way sync (settings/vehicles/leads/test drives).
-2. **Next** — cloud photo upload (Firebase Storage) so pictures follow
+2. **Next** — cloud photo upload (Supabase Storage) so pictures follow
    vehicles across devices; conflict resolution for simultaneous edits.
-3. **Later** — Firebase Phone OTP reset, WhatsApp attachment sharing,
-   admin custom claims via the registered admin phone.
+3. **Later** — SMS OTP reset, WhatsApp attachment sharing, admin-only
+   delete policies via the registered admin phone.
 4. **Later** — Staging, offline-stress testing on physical tablets,
    production rollout.

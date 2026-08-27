@@ -1,14 +1,13 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../core/firebase/firebase_options.dart';
+import '../core/supabase/supabase_options.dart';
 import '../data/models/lead.dart';
 import '../data/models/test_drive.dart';
 import '../data/models/vehicle.dart';
+import '../data/repositories/deletion_repository.dart';
 import '../data/repositories/lead_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../data/repositories/test_drive_repository.dart';
@@ -47,14 +46,16 @@ class SyncStatus {
 /// Sync contract used by [AppState].
 ///
 /// [LocalSyncService] keeps the app fully offline (Hive only).
-/// [FirebaseSyncService] pushes local changes to Firestore, subscribes to
-/// remote updates, and keeps the admin phone + PIN shared across devices.
+/// [SupabaseSyncService] pushes local changes to PostgreSQL, subscribes to
+/// Supabase Realtime updates, and keeps the admin phone + PIN shared across
+/// devices.
 abstract interface class SyncService {
   Future<void> start({
     required VehicleRepository vehicles,
     required LeadRepository leads,
     required TestDriveRepository testDrives,
     required SettingsRepository settings,
+    required DeletionRepository deletions,
     required VoidCallback onDataChanged,
     required ValueChanged<SyncStatus> onStatusChanged,
   });
@@ -75,6 +76,7 @@ class LocalSyncService implements SyncService {
     required LeadRepository leads,
     required TestDriveRepository testDrives,
     required SettingsRepository settings,
+    required DeletionRepository deletions,
     required VoidCallback onDataChanged,
     required ValueChanged<SyncStatus> onStatusChanged,
   }) async {}
@@ -89,37 +91,34 @@ class LocalSyncService implements SyncService {
   Future<void> dispose() async {}
 }
 
-/// Firebase Firestore sync for ALF Cars.
+/// Supabase (PostgreSQL + Realtime) sync for AF Cars.
 ///
-/// The app still works when Firebase is not configured or the device is
+/// The app still works when Supabase is not configured or the device is
 /// offline: everything is written to the local Hive database first and sync
 /// happens opportunistically.
-class FirebaseSyncService implements SyncService {
-  FirebaseSyncService();
+class SupabaseSyncService implements SyncService {
+  SupabaseSyncService();
 
-  static const String _settingsDoc = 'app';
+  static const String _settingsId = 'app';
 
   VehicleRepository? _vehicles;
   LeadRepository? _leads;
   TestDriveRepository? _testDrives;
   SettingsRepository? _settings;
+  DeletionRepository? _deletions;
   VoidCallback? _onDataChanged;
   ValueChanged<SyncStatus>? _onStatusChanged;
 
-  FirebaseFirestore? _firestore;
-  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _vehiclesSub;
-  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _leadsSub;
-  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _testDrivesSub;
-  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _settingsSub;
+  SupabaseClient? _client;
+  StreamSubscription<List<Map<String, dynamic>>>? _vehiclesSub;
+  StreamSubscription<List<Map<String, dynamic>>>? _leadsSub;
+  StreamSubscription<List<Map<String, dynamic>>>? _testDrivesSub;
+  StreamSubscription<List<Map<String, dynamic>>>? _settingsSub;
   bool _disposed = false;
   bool _listening = false;
   DateTime? _lastSyncedAt;
 
-  bool get isConfigured => AppFirebaseOptions.isConfigured;
-
-  FirebaseOptions get _options => defaultTargetPlatform == TargetPlatform.iOS
-      ? AppFirebaseOptions.ios
-      : AppFirebaseOptions.android;
+  bool get isConfigured => AppSupabaseOptions.isConfigured;
 
   @override
   Future<void> start({
@@ -127,6 +126,7 @@ class FirebaseSyncService implements SyncService {
     required LeadRepository leads,
     required TestDriveRepository testDrives,
     required SettingsRepository settings,
+    required DeletionRepository deletions,
     required VoidCallback onDataChanged,
     required ValueChanged<SyncStatus> onStatusChanged,
   }) async {
@@ -134,15 +134,16 @@ class FirebaseSyncService implements SyncService {
     _leads = leads;
     _testDrives = testDrives;
     _settings = settings;
+    _deletions = deletions;
     _onDataChanged = onDataChanged;
     _onStatusChanged = onStatusChanged;
 
     if (!isConfigured) {
-      debugPrint('[sync] Firebase not configured - running local-only.');
+      debugPrint('[sync] Supabase not configured - running local-only.');
       _emit(
         const SyncStatus(
           status: SyncConnectionStatus.localOnly,
-          error: 'Firebase not configured yet.',
+          error: 'Supabase not configured yet.',
         ),
       );
       return;
@@ -154,13 +155,13 @@ class FirebaseSyncService implements SyncService {
   Future<void> _connect() async {
     _emit(const SyncStatus(status: SyncConnectionStatus.connecting));
     try {
-      if (Firebase.apps.isEmpty) {
-        await Firebase.initializeApp(options: _options);
+      final client = await AppSupabaseOptions.client();
+      _client = client;
+      // Anonymous auth keeps every staff device signed in so Supabase RLS
+      // policies treat them as authenticated users.
+      if (client.auth.currentSession == null) {
+        await client.auth.signInAnonymously();
       }
-      // Anonymous auth keeps every staff device signed in so Firestore rules
-      // can distinguish staff reads/writes from the public.
-      await FirebaseAuth.instance.signInAnonymously();
-      _firestore = FirebaseFirestore.instance;
 
       await _syncSettings();
       await pushPending();
@@ -168,7 +169,7 @@ class FirebaseSyncService implements SyncService {
       _listen();
       _markSynced();
     } catch (error, stack) {
-      debugPrint('[sync] Firebase connection failed: $error');
+      debugPrint('[sync] Supabase connection failed: $error');
       debugPrintStack(stackTrace: stack);
       _emit(
         SyncStatus(
@@ -185,17 +186,19 @@ class FirebaseSyncService implements SyncService {
 
   Future<void> _syncSettings() async {
     final settings = _settings;
-    final firestore = _firestore;
-    if (settings == null || firestore == null) return;
-    final ref = firestore.collection('settings').doc(_settingsDoc);
-    final snapshot = await ref.get();
-    final data = snapshot.data();
-    if (data != null) {
-      await _applySettings(data);
+    final client = _client;
+    if (settings == null || client == null) return;
+    final rows = await client
+        .from('settings')
+        .select()
+        .eq('id', _settingsId)
+        .limit(1);
+    if (rows.isNotEmpty) {
+      await _applySettings(_toModelMap(rows.first));
     } else if (settings.hasPin ||
         (settings.adminPhone?.isNotEmpty ?? false)) {
       // First device seeds the cloud so every other device picks it up.
-      await ref.set(_settingsMap(settings));
+      await _upsertSettings(settings);
     }
   }
 
@@ -219,7 +222,7 @@ class FirebaseSyncService implements SyncService {
   Map<String, dynamic> _settingsMap(SettingsRepository settings) {
     final data = <String, dynamic>{
       'showroomName': settings.showroomName,
-      'updatedAt': FieldValue.serverTimestamp(),
+      'updatedAt': DateTime.now().millisecondsSinceEpoch,
     };
     // Only push values that actually exist locally so an empty device never
     // overwrites the shared admin phone/PIN in the cloud.
@@ -233,18 +236,26 @@ class FirebaseSyncService implements SyncService {
     return data;
   }
 
+  Future<void> _upsertSettings(SettingsRepository settings) async {
+    final client = _client;
+    if (client == null) return;
+    final row = _settingsMap(settings)..['id'] = _settingsId;
+    await client.from('settings').upsert(_toDbMap(row), onConflict: 'id');
+  }
+
   // ---------------------------------------------------------------------
   // Push / pull
   // ---------------------------------------------------------------------
 
   @override
   Future<void> pushPending() async {
-    final firestore = _firestore;
+    final client = _client;
     final vehicles = _vehicles;
     final leads = _leads;
     final testDrives = _testDrives;
     final settings = _settings;
-    if (firestore == null ||
+    final deletions = _deletions;
+    if (client == null ||
         vehicles == null ||
         leads == null ||
         testDrives == null ||
@@ -252,34 +263,54 @@ class FirebaseSyncService implements SyncService {
       return;
     }
     try {
+      // 1) Apply queued cloud deletes first so a pull cannot resurrect them.
+      if (deletions != null) {
+        for (final key in List.of(deletions.getAll())) {
+          final parts = key.split(':');
+          if (parts.length != 2) continue;
+          final table = switch (parts[0]) {
+            'vehicles' => 'vehicles',
+            'leads' => 'leads',
+            'testDrives' => 'test_drives',
+            _ => null,
+          };
+          if (table == null) continue;
+          try {
+            await client.from(table).delete().eq('id', parts[1]);
+            await deletions.remove(key);
+          } catch (error) {
+            debugPrint('[sync] Delete failed for $key: $error');
+          }
+        }
+      }
+
+      // 2) Upsert dirty local rows.
       for (final vehicle in vehicles.getAll().where((v) => v.isDirty)) {
         final clean = vehicle..isDirty = false;
-        await firestore
-            .collection('vehicles')
-            .doc(vehicle.id)
-            .set(clean.toMap(), SetOptions(merge: true));
+        await client.from('vehicles').upsert(
+              _toDbMap(clean.toMap()),
+              onConflict: 'id',
+            );
         await vehicles.save(clean);
       }
       for (final lead in leads.getAll().where((l) => l.isDirty)) {
         final clean = lead..isDirty = false;
-        await firestore
-            .collection('leads')
-            .doc(lead.id)
-            .set(clean.toMap(), SetOptions(merge: true));
+        await client.from('leads').upsert(
+              _toDbMap(clean.toMap()),
+              onConflict: 'id',
+            );
         await leads.save(clean);
       }
       for (final drive in testDrives.getAll().where((t) => t.isDirty)) {
         final clean = drive..isDirty = false;
-        await firestore
-            .collection('testDrives')
-            .doc(drive.id)
-            .set(clean.toMap(), SetOptions(merge: true));
+        await client.from('test_drives').upsert(
+              _toDbMap(clean.toMap()),
+              onConflict: 'id',
+            );
         await testDrives.save(clean);
       }
-      await firestore
-          .collection('settings')
-          .doc(_settingsDoc)
-          .set(_settingsMap(settings), SetOptions(merge: true));
+
+      await _upsertSettings(settings);
       _markSynced();
       _onDataChanged?.call();
     } catch (error, stack) {
@@ -297,25 +328,39 @@ class FirebaseSyncService implements SyncService {
 
   @override
   Future<void> pull() async {
-    final firestore = _firestore;
-    if (firestore == null) return;
+    final client = _client;
+    if (client == null) return;
     try {
-      final vehicleSnap = await firestore.collection('vehicles').get();
-      for (final doc in vehicleSnap.docs) {
-        await _applyVehicle(doc.data());
+      final vehicleRows = await client.from('vehicles').select();
+      final vehicleIds = <String>{};
+      for (final row in vehicleRows) {
+        final data = _toModelMap(row);
+        vehicleIds.add(data['id'] as String);
+        await _applyVehicle(data);
       }
-      final leadSnap = await firestore.collection('leads').get();
-      for (final doc in leadSnap.docs) {
-        await _applyLead(doc.data());
+      await _reconcileVehicles(vehicleIds);
+
+      final leadRows = await client.from('leads').select();
+      final leadIds = <String>{};
+      for (final row in leadRows) {
+        final data = _toModelMap(row);
+        leadIds.add(data['id'] as String);
+        await _applyLead(data);
       }
-      final driveSnap = await firestore.collection('testDrives').get();
-      for (final doc in driveSnap.docs) {
-        await _applyTestDrive(doc.data());
+      await _reconcileLeads(leadIds);
+
+      final driveRows = await client.from('test_drives').select();
+      for (final row in driveRows) {
+        await _applyTestDrive(_toModelMap(row));
       }
-      final settingsSnap =
-          await firestore.collection('settings').doc(_settingsDoc).get();
-      if (settingsSnap.exists) {
-        await _applySettings(settingsSnap.data() ?? const {});
+
+      final settingsRows = await client
+          .from('settings')
+          .select()
+          .eq('id', _settingsId)
+          .limit(1);
+      if (settingsRows.isNotEmpty) {
+        await _applySettings(_toModelMap(settingsRows.first));
       }
       _markSynced();
       _onDataChanged?.call();
@@ -333,51 +378,57 @@ class FirebaseSyncService implements SyncService {
   }
 
   // ---------------------------------------------------------------------
-  // Live remote listeners
+  // Live remote listeners (Supabase Realtime)
   // ---------------------------------------------------------------------
 
   void _listen() {
-    if (_listening || _disposed || _firestore == null) return;
+    if (_listening || _disposed || _client == null) return;
     _listening = true;
-    final firestore = _firestore!;
+    final client = _client!;
 
-    _vehiclesSub = firestore.collection('vehicles').snapshots().listen(
-      (snapshot) async {
-        for (final doc in snapshot.docs) {
-          await _applyVehicle(doc.data());
+    _vehiclesSub = client.from('vehicles').stream(primaryKey: ['id']).listen(
+      (rows) async {
+        final ids = <String>{};
+        for (final row in rows) {
+          final data = _toModelMap(row);
+          ids.add(data['id'] as String);
+          await _applyVehicle(data);
+        }
+        await _reconcileVehicles(ids);
+        _onDataChanged?.call();
+      },
+      onError: _handleListenError,
+    );
+    _leadsSub = client.from('leads').stream(primaryKey: ['id']).listen(
+      (rows) async {
+        final ids = <String>{};
+        for (final row in rows) {
+          final data = _toModelMap(row);
+          ids.add(data['id'] as String);
+          await _applyLead(data);
+        }
+        await _reconcileLeads(ids);
+        _onDataChanged?.call();
+      },
+      onError: _handleListenError,
+    );
+    _testDrivesSub = client.from('test_drives').stream(primaryKey: ['id']).listen(
+      (rows) async {
+        for (final row in rows) {
+          await _applyTestDrive(_toModelMap(row));
         }
         _onDataChanged?.call();
       },
       onError: _handleListenError,
     );
-    _leadsSub = firestore.collection('leads').snapshots().listen(
-      (snapshot) async {
-        for (final doc in snapshot.docs) {
-          await _applyLead(doc.data());
+    _settingsSub = client.from('settings').stream(primaryKey: ['id']).listen(
+      (rows) async {
+        for (final row in rows) {
+          if (row['id'] == _settingsId) {
+            await _applySettings(_toModelMap(row));
+          }
         }
         _onDataChanged?.call();
-      },
-      onError: _handleListenError,
-    );
-    _testDrivesSub = firestore.collection('testDrives').snapshots().listen(
-      (snapshot) async {
-        for (final doc in snapshot.docs) {
-          await _applyTestDrive(doc.data());
-        }
-        _onDataChanged?.call();
-      },
-      onError: _handleListenError,
-    );
-    _settingsSub = firestore
-        .collection('settings')
-        .doc(_settingsDoc)
-        .snapshots()
-        .listen(
-      (snapshot) async {
-        if (snapshot.exists) {
-          await _applySettings(snapshot.data() ?? const {});
-          _onDataChanged?.call();
-        }
       },
       onError: _handleListenError,
     );
@@ -413,6 +464,52 @@ class FirebaseSyncService implements SyncService {
     if (repo == null) return;
     final drive = TestDrive.fromMap(data)..isDirty = false;
     await repo.save(drive);
+  }
+
+  /// Removes local rows that were deleted on another device but were not
+  /// dirty locally (dirty rows are kept until their own push succeeds).
+  Future<void> _reconcileVehicles(Set<String> remoteIds) async {
+    final repo = _vehicles;
+    if (repo == null) return;
+    for (final vehicle in repo.getAll()) {
+      if (!remoteIds.contains(vehicle.id) && !vehicle.isDirty) {
+        await repo.delete(vehicle.id);
+      }
+    }
+  }
+
+  Future<void> _reconcileLeads(Set<String> remoteIds) async {
+    final repo = _leads;
+    if (repo == null) return;
+    for (final lead in repo.getAll()) {
+      if (!remoteIds.contains(lead.id) && !lead.isDirty) {
+        await repo.delete(lead.id);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------
+  // Column name mapping between Dart (camelCase) and Postgres (snake_case)
+  // ---------------------------------------------------------------------
+
+  Map<String, dynamic> _toDbMap(Map<String, dynamic> model) => {
+        for (final entry in model.entries) _toSnake(entry.key): entry.value,
+      };
+
+  Map<String, dynamic> _toModelMap(Map<String, dynamic> row) => {
+        for (final entry in row.entries) _toCamel(entry.key): entry.value,
+      };
+
+  static String _toSnake(String key) => key.replaceAllMapped(
+        RegExp(r'[A-Z]'),
+        (m) => '_${m.group(0)!.toLowerCase()}',
+      );
+
+  static String _toCamel(String key) {
+    final parts = key.split('_');
+    if (parts.length == 1) return key;
+    return parts.first +
+        parts.skip(1).map((p) => p[0].toUpperCase() + p.substring(1)).join();
   }
 
   // ---------------------------------------------------------------------

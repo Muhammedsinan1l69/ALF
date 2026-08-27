@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -7,6 +5,7 @@ import '../../core/utils/formatters.dart';
 import '../../data/models/vehicle.dart';
 import '../../state/app_state.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/vehicle_photo.dart';
 import '../inventory/vehicle_detail_screen.dart';
 
 class ClassifiedInventoryScreen extends StatelessWidget {
@@ -73,17 +72,11 @@ class ClassifiedInventoryScreen extends StatelessWidget {
     }
     return ClipRRect(
       borderRadius: BorderRadius.circular(10),
-      child: Image.file(
-        File(vehicle.photos.first),
+      child: VehiclePhoto(
+        path: vehicle.photos.first,
         width: 56,
         height: 56,
         fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Container(
-          width: 56,
-          height: 56,
-          color: const Color(0xFFE4E8F0),
-          child: const Icon(Icons.directions_car, color: Color(0xFF9AA3B2)),
-        ),
       ),
     );
   }

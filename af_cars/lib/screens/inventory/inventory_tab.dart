@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -10,6 +8,7 @@ import '../../services/whatsapp_service.dart';
 import '../../state/app_state.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/status_badge.dart';
+import '../../widgets/vehicle_photo.dart';
 import '../../widgets/whatsapp_icon.dart';
 import 'add_vehicle_screen.dart';
 import 'vehicle_detail_screen.dart';
@@ -1309,11 +1308,7 @@ class _VehicleCard extends StatelessWidget {
           child: SizedBox.expand(
             child: photo == null
                 ? _PhotoPlaceholder()
-                : Image.file(
-                    File(photo),
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => _PhotoPlaceholder(),
-                  ),
+                : VehiclePhoto(path: photo, fit: BoxFit.cover),
           ),
         ),
         Positioned(top: 8, left: 8, child: StatusBadge(status: vehicle.status)),
@@ -1381,11 +1376,7 @@ class _VehicleCard extends StatelessWidget {
             height: 80,
             child: photo == null
                 ? _PhotoPlaceholder()
-                : Image.file(
-                    File(photo),
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => _PhotoPlaceholder(),
-                  ),
+                : VehiclePhoto(path: photo, fit: BoxFit.cover),
           ),
         ),
         if (sold)

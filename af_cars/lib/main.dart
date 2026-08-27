@@ -13,7 +13,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final db = AppDatabase();
   await db.init();
-  final appState = AppState(db: db, syncService: FirebaseSyncService());
+  final appState = AppState(db: db, syncService: SupabaseSyncService());
   appState.load();
   unawaited(appState.startSync());
   runApp(AlfCarsApp(state: appState));

@@ -14,6 +14,7 @@ class AppDatabase {
   static const String boxLeads = 'leads';
   static const String boxTestDrives = 'test_drives';
   static const String boxSettings = 'settings';
+  static const String boxDeletions = 'deletions';
 
   final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
   Uint8List? _encryptionKey;
@@ -22,6 +23,7 @@ class AppDatabase {
   late Box leads;
   late Box testDrives;
   late Box settings;
+  late Box deletions;
 
   bool _initialized = false;
   bool get isInitialized => _initialized;
@@ -47,6 +49,7 @@ class AppDatabase {
     leads = await Hive.openBox(boxLeads, encryptionCipher: cipher);
     testDrives = await Hive.openBox(boxTestDrives, encryptionCipher: cipher);
     settings = await Hive.openBox(boxSettings, encryptionCipher: cipher);
+    deletions = await Hive.openBox(boxDeletions, encryptionCipher: cipher);
     _initialized = true;
   }
 

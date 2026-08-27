@@ -22,14 +22,18 @@ class WhatsAppService {
     ].join('\n');
   }
 
-  static String leadMessage(Lead lead, {Vehicle? vehicle}) {
+  static String leadMessage(
+    Lead lead, {
+    Vehicle? vehicle,
+    String? showroomName,
+  }) {
     if (vehicle != null) {
       return [
         'Hi ${lead.customerName},',
         '',
         'Great news! We have a car that matches your interest:',
         '',
-        vehicleMessage(vehicle),
+        vehicleMessage(vehicle, showroomName: showroomName),
         '',
         'We look forward to hearing from you!',
       ].join('\n');

@@ -177,7 +177,7 @@ class _ForgotPinScreenState extends State<ForgotPinScreen> {
             ),
             child: Text(
               'Demo mode: OTP is $_demoOtp. '
-              'Firebase SMS arrives in Phase 3.',
+              'SMS delivery arrives in Phase 3.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 12,

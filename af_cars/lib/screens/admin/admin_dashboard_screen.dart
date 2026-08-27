@@ -98,8 +98,8 @@ class AdminDashboardScreen extends StatelessWidget {
               title: const Text('Cloud sync'),
               subtitle: Text(
                 state.pendingSyncCount == 0
-                    ? 'All changes saved locally. Firebase sync arrives in Phase 2.'
-                    : '${state.pendingSyncCount} change(s) pending. Firebase sync arrives in Phase 2.',
+                    ? 'All changes saved locally and synced to Supabase.'
+                    : '${state.pendingSyncCount} change(s) pending cloud sync.',
               ),
             ),
           ),

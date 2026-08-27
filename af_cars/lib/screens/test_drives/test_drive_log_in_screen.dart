@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -8,6 +6,7 @@ import '../../core/utils/formatters.dart';
 import '../../data/models/test_drive.dart';
 import '../../state/app_state.dart';
 import '../../widgets/status_badge.dart';
+import '../../widgets/vehicle_photo.dart';
 import '../../data/models/vehicle.dart';
 
 class TestDriveLogInScreen extends StatefulWidget {
@@ -201,18 +200,11 @@ class _TestDriveLogInScreenState extends State<TestDriveLogInScreen> {
             color: Color(0xFF9AA3B2), size: 28),
       );
     }
-    return Image.file(
-      File(vehicle.photos.first),
+    return VehiclePhoto(
+      path: vehicle.photos.first,
       width: 84,
       height: 64,
       fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => Container(
-        width: 84,
-        height: 64,
-        color: const Color(0xFFEFF1F5),
-        child: const Icon(Icons.directions_car,
-            color: Color(0xFF9AA3B2), size: 28),
-      ),
     );
   }
 

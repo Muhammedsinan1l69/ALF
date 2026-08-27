@@ -131,7 +131,7 @@ class SettingsScreen extends StatelessWidget {
               leading: Icon(Icons.info_outline),
               title: Text('ALF Cars'),
               subtitle: Text(
-                'Works offline. Firebase sync keeps the admin phone and PIN '
+                'Works offline. Supabase sync keeps the admin phone and PIN '
                 'shared across every device.',
               ),
             ),
@@ -290,8 +290,10 @@ class _CloudSyncCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               sync.status == SyncConnectionStatus.localOnly
-                  ? 'Firebase is not configured yet. Add your project keys in '
-                      'lib/core/firebase/firebase_options.dart to enable '
+                  ? 'Supabase is not configured yet. Add your project URL and '
+                      'anon (publishable) key in '
+                      'lib/core/supabase/supabase_options.dart to '
+                      'enable '
                       'multi-device sync.'
                   : 'Vehicles, leads, test drives, admin phone and PIN stay '
                       'in sync across all devices.',
