@@ -612,8 +612,14 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
     final remaining = 10 - _photos.length;
     final imported = <String>[];
     for (final file in files.take(remaining)) {
-      final path = await PhotoService.importPhoto(file, prefix: 'vehicle');
-      imported.add(path);
+      try {
+        final path = await PhotoService.importPhoto(file, prefix: 'vehicle');
+        imported.add(path);
+      } catch (error) {
+        // A single unreadable photo must never abort the whole batch, or the
+        // vehicle would silently end up with no photos at all.
+        debugPrint('[photos] Skipping unreadable photo: $error');
+      }
     }
     if (!mounted || imported.isEmpty) return;
     setState(() => _photos.addAll(imported));

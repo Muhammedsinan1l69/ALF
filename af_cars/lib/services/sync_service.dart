@@ -304,7 +304,6 @@ class SupabaseSyncService implements SyncService {
         // first, then store the public URLs in the row so every device can
         // see them. Indexes that fail keep their local path and the vehicle
         // stays dirty so the upload retries on the next sync.
-        final localPhotoPaths = List<String>.of(vehicle.photos);
         final uploadedPhotos = await PhotoUploadService.ensureUploaded(
           vehicleId: vehicle.id,
           localPhotos: vehicle.photos,
@@ -319,10 +318,9 @@ class SupabaseSyncService implements SyncService {
               _toDbMap(clean.toMap()),
               onConflict: 'id',
             );
-        // Restore the compressed local copies on this device so the inventory
-        // renders instantly and works offline. The cloud row keeps the public
-        // URLs, which is what every other device uses.
-        if (uploadedPhotos.isNotEmpty) clean.photos = localPhotoPaths;
+        // Keep the uploaded public URLs in the local record too, so this
+        // device renders the same cloud photos as every other device and
+        // never re-uploads the same file on every sync.
         await vehicles.save(clean);
       }
       for (final lead in leads.getAll().where((l) => l.isDirty)) {
@@ -481,26 +479,7 @@ class SupabaseSyncService implements SyncService {
     final repo = _vehicles;
     if (repo == null) return;
     final vehicle = Vehicle.fromMap(data)..isDirty = false;
-    _keepLocalPhotoCopies(repo, vehicle);
     await repo.save(vehicle);
-  }
-
-  /// After a photo is uploaded, the cloud row stores the public URL while the
-  /// uploading device still has the compressed local copy. Keep the local
-  /// path in the device's own copy so inventory renders instantly (and works
-  /// offline); other devices use the cloud URL.
-  void _keepLocalPhotoCopies(VehicleRepository repo, Vehicle vehicle) {
-    final local = repo.getById(vehicle.id);
-    if (local == null || local.photos.length != vehicle.photos.length) return;
-    for (var i = 0; i < vehicle.photos.length; i++) {
-      final remote = vehicle.photos[i];
-      if (!remote.startsWith('http')) continue;
-      final localPath = local.photos[i];
-      if (localPath.isEmpty || localPath.startsWith('http')) continue;
-      if (File(localPath).existsSync()) {
-        vehicle.photos[i] = localPath;
-      }
-    }
   }
 
   Future<void> _applyLead(Map<String, dynamic> data) async {

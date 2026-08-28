@@ -38,7 +38,10 @@ class PhotoService {
         '${prefix ?? 'photo'}_${DateTime.now().millisecondsSinceEpoch}.jpg';
     final destination = '${dir.path}/$name';
 
-    final sourceBytes = await File(source.path).readAsBytes();
+    // Read bytes directly from the XFile. On Android, the picked file can
+    // live behind a content URI that File(source.path) cannot open; XFile
+    // resolves this correctly on Android, iOS, Windows and the web.
+    final sourceBytes = await source.readAsBytes();
     final bytes = await compressBytes(
       sourceBytes,
       maxDimension: maxDimension,
