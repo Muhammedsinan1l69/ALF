@@ -1,5 +1,6 @@
 package com.afcars.af_cars
 
+import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
@@ -39,14 +40,29 @@ class MainActivity : FlutterActivity() {
             var photoAttached = false
             if (!photoPath.isNullOrEmpty()) {
                 val photo = File(photoPath)
-                if (photo.exists()) {
+                if (photo.exists() && photo.length() > 0) {
                     val uri: Uri = FileProvider.getUriForFile(
                         this,
                         "com.afcars.af_cars.fileprovider",
                         photo
                     )
+                    // 1. Attach the image stream.
                     intent.putExtra(Intent.EXTRA_STREAM, uri)
+
+                    // 2. Critical: set ClipData so Android grants read
+                    // permission to WhatsApp on Android 10+.
+                    intent.clipData = ClipData.newRawUri("image", uri)
                     intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+
+                    // 3. Explicitly grant read permission to the target
+                    // WhatsApp package.
+                    if (!targetPackage.isNullOrEmpty()) {
+                        grantUriPermission(
+                            targetPackage,
+                            uri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    }
                     photoAttached = true
                 }
             }
