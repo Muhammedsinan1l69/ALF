@@ -97,14 +97,25 @@ class _DashboardTabState extends State<DashboardTab> {
         .push(MaterialPageRoute(builder: (_) => const AlertsScreen()));
   }
 
-  void _shareLead(BuildContext context, AppState state, Lead lead) {
+  Future<void> _shareLead(
+    BuildContext context,
+    AppState state,
+    Lead lead,
+  ) async {
     if (!isPhoneValid(lead.phone)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Lead phone number looks invalid.')),
       );
       return;
     }
-    WhatsAppService.shareLead(lead);
+    final ok = await WhatsAppService.shareLead(lead);
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('WhatsApp is not installed on this device.'),
+        ),
+      );
+    }
   }
 }
 

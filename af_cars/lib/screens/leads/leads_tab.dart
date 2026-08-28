@@ -102,7 +102,18 @@ class _LeadsTabState extends State<LeadsTab> {
                             builder: (_) => LeadDetailsScreen(leadId: lead.id),
                           ),
                         ),
-                        onWhatsApp: () => WhatsAppService.shareLead(lead),
+                        onWhatsApp: () async {
+                          final ok = await WhatsAppService.shareLead(lead);
+                          if (!ok && context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'WhatsApp is not installed on this device.',
+                                ),
+                              ),
+                            );
+                          }
+                        },
                         onStatusChanged: (status) =>
                             state.updateLeadStatus(lead.id, status),
                         onDelete: () => _confirmDelete(context, state, lead),

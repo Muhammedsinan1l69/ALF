@@ -136,8 +136,10 @@ bucket for you.
   `lib/core/supabase/supabase_options.dart` is stale (or the project is
   paused). Copy the current Project URL and anon key from Supabase Dashboard
   -> Project Settings -> API, then tap the refresh icon.
-- **"Photos: Missing 'vehicles' storage bucket"** — create the bucket in
-  Supabase Dashboard -> Storage, or run the schema migration.
+- **"Photos: vehicles bucket is missing or not public"** — run
+  `supabase_storage_setup.sql` in the Supabase SQL Editor (it creates the
+  bucket and all photo policies), or create the bucket manually in
+  Supabase Dashboard -> Storage and mark it **Public**.
 - **Public bucket (recommended)** — in Storage -> Buckets, mark `vehicles` as
   public. Public URLs then load directly with no extra setup.
 - **Private bucket** — the app falls back to an authenticated download, which
@@ -153,6 +155,14 @@ bucket for you.
 
 - If images are missing on another phone, tap **Sync Now** on that phone (and
   on the phone that uploaded them) so the photo upload and pull both run.
+- Vehicles that were created before photo upload existed (or whose upload
+  failed once) are repaired automatically: whenever the phone that owns the
+  local photo files syncs, those photos are uploaded and the cloud row is
+  updated with the public URLs. The Settings "Photos:" line also shows the
+  last upload error when one occurred.
+- If the app was reinstalled and the phone that added the photos no longer
+  has them, the old rows can't be recovered - re-add the photos to the
+  vehicle once and they will sync to every device from then on.
 
 ## Roadmap
 

@@ -23,6 +23,10 @@ class PhotoUploadService {
 
   static bool get _isConfigured => AppSupabaseOptions.isConfigured;
 
+  /// Last photo upload failure (human readable) so the Settings screen can
+  /// surface why photos may not be reaching other devices.
+  static String? lastUploadError;
+
   /// Uploads every local photo that does not already have a cloud URL at the
   /// same index and returns the full URL list (same length/order as
   /// [localPhotos]). Entries that are not real local files (for example a
@@ -38,6 +42,7 @@ class PhotoUploadService {
     if (localPhotos.isEmpty) return const [];
     if (!_isConfigured) return List.of(existingUrls);
 
+    var allUploaded = true;
     final urls = <String>[];
     for (var i = 0; i < localPhotos.length; i++) {
       final localPath = localPhotos[i];
@@ -54,9 +59,12 @@ class PhotoUploadService {
         debugPrint('[photo-upload] Uploaded -> $url');
       } catch (error) {
         debugPrint('[photo-upload] Upload failed for $localPath: $error');
+        lastUploadError = '$error';
+        allUploaded = false;
         urls.add(existing);
       }
     }
+    if (allUploaded) lastUploadError = null;
     return urls;
   }
 
@@ -65,6 +73,7 @@ class PhotoUploadService {
     required File file,
   }) async {
     final client = await AppSupabaseOptions.client();
+    await _ensureSession(client);
     final bucket = client.storage.from(AppSupabaseOptions.storageBucket);
     final objectPath = '$vehicleId/${_storageName(file)}';
     // Compress (again, cheaply) so the object stored in Supabase is always a
@@ -104,6 +113,7 @@ class PhotoUploadService {
       if (await file.exists()) return file.path;
 
       final client = await AppSupabaseOptions.client();
+      await _ensureSession(client);
       final bytes = await client.storage
           .from(AppSupabaseOptions.storageBucket)
           .download(objectPath);
@@ -119,43 +129,96 @@ class PhotoUploadService {
   /// can see why photos may not be visible on other devices.
   static Future<String> describeStorageHealth() async {
     if (!_isConfigured) return 'Supabase is not configured';
-    // Uses a plain HTTP probe instead of initialising the Supabase client so
-    // the check stays lightweight (and never spins up auth timers).
+    // Widget tests must not spin up the Supabase client (it starts auth
+    // timers that make tests fail), so skip the live check there.
+    if (Platform.environment.containsKey('FLUTTER_TEST')) {
+      return 'Storage check skipped in test mode';
+    }
+    try {
+      final client = await AppSupabaseOptions.client();
+      await _ensureSession(client);
+      final bucket = await client.storage
+          .getBucket(AppSupabaseOptions.storageBucket);
+      final message = bucket.public
+          ? '"vehicles" bucket is public - photos visible on every device'
+          : '"vehicles" bucket is private - using authenticated photo download';
+      return _withUploadError(message);
+    } catch (error) {
+      debugPrint('[photo-upload] Storage health check failed: $error');
+      return _withUploadError(await _rawStorageDiagnosis());
+    }
+  }
+
+  /// Fallback diagnosis that only needs the anon key over plain HTTP. It
+  /// cannot see bucket metadata (Supabase hides it with HTTP 400), so it
+  /// checks whether the project and key are reachable and points at the
+  /// right fix when they are not.
+  static Future<String> _rawStorageDiagnosis() async {
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 8);
     try {
-      final request = await client.getUrl(
+      final rest = await _probe(
+        client,
         Uri.parse(
-          '${AppSupabaseOptions.projectUrl}/storage/v1/bucket/'
-          '${AppSupabaseOptions.storageBucket}',
+          '${AppSupabaseOptions.projectUrl}/rest/v1/settings'
+          '?select=id&limit=1',
         ),
       );
-      request.headers.set('apikey', AppSupabaseOptions.publishableKey);
-      request.headers.set(
-        'Authorization',
-        'Bearer ${AppSupabaseOptions.publishableKey}',
-      );
-      final response = await request.close();
-      final body = await response.transform(utf8.decoder).join();
-      if (response.statusCode == 200) {
-        return body.contains('"public":true')
-            ? '"vehicles" bucket is public - photos visible on every device'
-            : '"vehicles" bucket is private - using authenticated photo download';
+      if (rest.statusCode == 200) {
+        return 'Supabase is reachable but the "vehicles" storage bucket '
+            'could not be read. Run supabase_storage_setup.sql in the SAME '
+            'project the app uses, then refresh.';
       }
-      if (response.statusCode == 404) {
-        return 'Missing "vehicles" storage bucket';
+      if (rest.statusCode == 401 &&
+          rest.body.contains('permission denied')) {
+        return 'Supabase is reachable but the app tables lack permissions '
+            '(HTTP 401 permission denied) - grant the app roles access and '
+            'refresh.';
       }
-      return 'Storage check failed (HTTP ${response.statusCode})';
+      return 'Supabase rejected the anon key (HTTP ${rest.statusCode}). '
+          'Update the project URL and anon key in '
+          'lib/core/supabase/supabase_options.dart, or unpause the project.';
     } catch (error) {
-      debugPrint('[photo-upload] Storage health check failed: $error');
+      debugPrint('[photo-upload] Raw storage diagnosis failed: $error');
       return 'Storage check failed (is the Supabase key/URL current?)';
     } finally {
       client.close(force: true);
     }
   }
 
+  static Future<({int statusCode, String body})> _probe(
+    HttpClient client,
+    Uri uri,
+  ) async {
+    final request = await client.getUrl(uri);
+    request.headers.set('apikey', AppSupabaseOptions.publishableKey);
+    request.headers.set(
+      'Authorization',
+      'Bearer ${AppSupabaseOptions.publishableKey}',
+    );
+    final response = await request.close();
+    final body = await response.transform(utf8.decoder).join();
+    return (statusCode: response.statusCode, body: body);
+  }
+
+  static String _withUploadError(String message) {
+    final uploadError = lastUploadError;
+    return uploadError == null
+        ? message
+        : '$message | Last upload error: $uploadError';
+  }
+
   static String _hashPath(String objectPath) =>
       sha256.convert(objectPath.codeUnits).toString().substring(0, 24);
+
+  /// Ensures the shared client has an anonymous session before storage calls,
+  /// so uploads/downloads work even when they happen outside the sync cycle
+  /// (e.g. an image rendered right after app start).
+  static Future<void> _ensureSession(SupabaseClient client) async {
+    if (client.auth.currentSession == null) {
+      await client.auth.signInAnonymously();
+    }
+  }
 
   static String _extensionOf(String objectPath) {
     final segments = objectPath.split('/');

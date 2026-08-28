@@ -248,8 +248,8 @@ class _WhatsAppShareSheetState extends State<_WhatsAppShareSheet> {
       messenger.showSnackBar(
         const SnackBar(
           content: Text(
-            'WhatsApp is not installed on this device. Open the message '
-            'from the browser instead.',
+            'WhatsApp is not installed on this device. Install WhatsApp and '
+            'try again.',
           ),
         ),
       );

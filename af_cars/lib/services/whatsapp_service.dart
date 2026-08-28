@@ -124,8 +124,10 @@ class WhatsAppService {
 
   /// Sends [message] (with the photo attached when available) to the chosen
   /// WhatsApp app. On Android a native ACTION_SEND intent targets the exact
-  /// app (WhatsApp or WhatsApp Business) and includes the image; elsewhere
-  /// (or when the app is not installed) it falls back to the wa.me text link.
+  /// app (WhatsApp or WhatsApp Business) and includes the image. It never
+  /// opens a browser on Android: if the target app is not installed the call
+  /// returns false so the UI can tell the user. On other platforms (desktop
+  /// testing) the wa.me deep link is used as a fallback.
   static Future<bool> sendMessage(
     String phone,
     String message, {
@@ -155,6 +157,7 @@ class WhatsAppService {
       } catch (error) {
         debugPrint('[whatsapp] Native share failed: $error');
       }
+      return false;
     }
 
     return _launch(shareUri(phone, message));
@@ -162,16 +165,28 @@ class WhatsAppService {
 
   static Future<bool> shareVehicle(String phone, Vehicle vehicle,
       {String? showroomName}) async {
-    final uri = shareUri(
+    final message = vehicleMessage(vehicle, showroomName: showroomName);
+    final photo = vehicle.photos.firstOrNull;
+    return sendMessage(
       phone,
-      vehicleMessage(vehicle, showroomName: showroomName),
+      message,
+      photoPath: photo,
+      photoUrl: (photo?.startsWith('http') ?? false) ? photo : null,
     );
-    return _launch(uri);
   }
 
   static Future<bool> shareLead(Lead lead, {Vehicle? vehicle}) async {
-    final uri = shareUri(lead.phone, leadMessage(lead, vehicle: vehicle));
-    return _launch(uri);
+    final message = leadMessage(lead, vehicle: vehicle);
+    if (vehicle != null) {
+      final photo = vehicle.photos.firstOrNull;
+      return sendMessage(
+        lead.phone,
+        message,
+        photoPath: photo,
+        photoUrl: (photo?.startsWith('http') ?? false) ? photo : null,
+      );
+    }
+    return sendMessage(lead.phone, message);
   }
 
   static Future<bool> _launch(Uri uri) async {

@@ -59,7 +59,16 @@ class LeadDetailsScreen extends StatelessWidget {
         actions: [
           IconButton(
             tooltip: 'Share on WhatsApp',
-            onPressed: () => WhatsAppService.shareLead(lead),
+            onPressed: () async {
+              final ok = await WhatsAppService.shareLead(lead);
+              if (!ok && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('WhatsApp is not installed on this device.'),
+                  ),
+                );
+              }
+            },
             icon: const WhatsAppIcon(size: 20),
           ),
           PopupMenuButton<String>(

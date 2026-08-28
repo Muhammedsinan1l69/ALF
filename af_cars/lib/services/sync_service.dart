@@ -286,8 +286,20 @@ class SupabaseSyncService implements SyncService {
         }
       }
 
-      // 2) Upsert dirty local rows.
-      for (final vehicle in vehicles.getAll().where((v) => v.isDirty)) {
+      // 2) Upsert dirty local rows, plus any row that still has photos stored
+      // as local file paths. The latter are legacy rows (or previously failed
+      // uploads): their photos are uploaded now so every device can see them,
+      // without waiting for the vehicle to be edited again.
+      for (final vehicle in vehicles.getAll().where(
+        (v) =>
+            v.isDirty ||
+            v.photos.any(
+              (p) =>
+                  p.isNotEmpty &&
+                  !p.startsWith('http') &&
+                  File(p).existsSync(),
+            ),
+      )) {
         // Upload any photos that are still local files to Supabase Storage
         // first, then store the public URLs in the row so every device can
         // see them. Indexes that fail keep their local path and the vehicle
